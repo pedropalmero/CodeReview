@@ -5,6 +5,7 @@ struct SidebarView: View {
     @Environment(AppState.self) private var appState
     @Environment(ReviewStore.self) private var store
     @State private var showAddRepository = false
+    @State private var repoForNewReview: Repository?
 
     var body: some View {
         @Bindable var appState = appState
@@ -13,7 +14,7 @@ struct SidebarView: View {
                 Section {
                     repoSection(for: repo)
                 } header: {
-                    RepositoryHeader(repo: repo)
+                    RepositoryHeader(repo: repo, onNewReview: { repoForNewReview = repo })
                 }
             }
         }
@@ -24,7 +25,7 @@ struct SidebarView: View {
                 Button {
                     showAddRepository = true
                 } label: {
-                    Label("Add Repository", systemImage: "plus")
+                    Label("Add Repository", systemImage: "folder.badge.plus")
                 }
                 .help("Add a repository")
             }
@@ -33,21 +34,30 @@ struct SidebarView: View {
             AddRepositorySheet()
                 .environment(store)
         }
+        .sheet(item: $repoForNewReview) { repo in
+            NewReviewSheet(repo: repo)
+                .environment(store)
+                .environment(appState)
+                .environment(appState.settings)
+        }
     }
 
     @ViewBuilder
     private func repoSection(for repo: Repository) -> some View {
         let reviews = store.reviewsByRepo[repo.id] ?? []
-        if reviews.isEmpty {
-            Label("No reviews yet", systemImage: "tray")
-                .font(.caption)
-                .foregroundStyle(.secondary)
-        } else {
-            ForEach(reviews) { meta in
-                ReviewRow(meta: meta)
-                    .tag(meta.id)
-            }
+        ForEach(reviews) { meta in
+            ReviewRow(meta: meta)
+                .tag(meta.id)
         }
+        Button {
+            repoForNewReview = repo
+        } label: {
+            Label("New Review", systemImage: "plus")
+                .font(.subheadline)
+                .foregroundStyle(Color.accentColor)
+        }
+        .buttonStyle(.plain)
+        .padding(.vertical, 2)
     }
 }
 
@@ -56,6 +66,7 @@ struct SidebarView: View {
 struct RepositoryHeader: View {
     @Environment(ReviewStore.self) private var store
     let repo: Repository
+    let onNewReview: () -> Void
 
     var body: some View {
         HStack {
@@ -65,6 +76,10 @@ struct RepositoryHeader: View {
                 .font(.headline)
             Spacer()
             Menu {
+                Button { onNewReview() } label: {
+                    Label("New Review", systemImage: "plus")
+                }
+                Divider()
                 Button(role: .destructive) {
                     store.removeRepository(repo)
                 } label: {

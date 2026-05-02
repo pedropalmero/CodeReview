@@ -100,6 +100,41 @@ final class ReviewStore {
         reviewsByRepo[repo.id] = metas
     }
 
+    // MARK: - Review creation
+
+    /// Creates a pending review on disk and registers it in memory.
+    func createPendingReview(for repo: Repository, metadata: ReviewMetadata, diff: String) throws {
+        let dir = reviewDirectory(for: repo.slug, reviewID: metadata.id)
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+
+        try JSONEncoder.isoEncoder.encode(metadata)
+            .write(to: dir.appendingPathComponent("review.json"), options: .atomic)
+        try Data(diff.utf8)
+            .write(to: dir.appendingPathComponent("diff.patch"), options: .atomic)
+
+        var reviews = reviewsByRepo[repo.id] ?? []
+        reviews.insert(metadata, at: 0)
+        reviewsByRepo[repo.id] = reviews
+
+        if let idx = repositories.firstIndex(where: { $0.id == repo.id }) {
+            repositories[idx].lastReviewDate = metadata.createdAt
+            saveRepositories()
+        }
+    }
+
+    /// Updates metadata on disk and in memory (e.g. status change after AI run).
+    func updateReviewMetadata(_ metadata: ReviewMetadata, for repo: Repository) throws {
+        let dir = reviewDirectory(for: repo.slug, reviewID: metadata.id)
+        try JSONEncoder.isoEncoder.encode(metadata)
+            .write(to: dir.appendingPathComponent("review.json"), options: .atomic)
+
+        if var reviews = reviewsByRepo[repo.id],
+           let idx = reviews.firstIndex(where: { $0.id == metadata.id }) {
+            reviews[idx] = metadata
+            reviewsByRepo[repo.id] = reviews
+        }
+    }
+
     func saveReviewArtifacts(
         metadata: ReviewMetadata,
         prompt: String,

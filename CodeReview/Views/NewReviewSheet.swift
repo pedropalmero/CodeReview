@@ -1,0 +1,283 @@
+import SwiftUI
+
+struct NewReviewSheet: View {
+    let repo: Repository
+    @Environment(\.dismiss) private var dismiss
+    @Environment(ReviewStore.self) private var store
+    @Environment(AppState.self) private var appState
+    @Environment(SettingsManager.self) private var settings
+
+    @State private var branches: [GitBranch] = []
+    @State private var headBranch = ""
+    @State private var baseBranch = ""
+    @State private var selectedTool = ""
+    @State private var isLoadingBranches = true
+    @State private var isCreating = false
+    @State private var loadError: String?
+    @State private var createError: String?
+
+    private let tools = ["claude", "codex", "opencode", "amp"]
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            header
+            Divider()
+            if isLoadingBranches {
+                loadingState
+            } else if let error = loadError {
+                errorState(message: error)
+            } else {
+                form
+            }
+        }
+        .frame(minWidth: 480, minHeight: 340)
+        .task { await loadBranches() }
+    }
+
+    // MARK: - Sub-views
+
+    private var header: some View {
+        HStack {
+            VStack(alignment: .leading, spacing: 2) {
+                Text("New Review")
+                    .font(.title2.bold())
+                Text(repo.name)
+                    .font(.subheadline)
+                    .foregroundStyle(.secondary)
+            }
+            Spacer()
+            Button { dismiss() } label: {
+                Image(systemName: "xmark.circle.fill")
+                    .font(.title2)
+                    .foregroundStyle(.secondary)
+            }
+            .buttonStyle(.plain)
+            .keyboardShortcut(.escape)
+        }
+        .padding(20)
+    }
+
+    private var loadingState: some View {
+        VStack(spacing: 12) {
+            ProgressView()
+            Text("Loading branches…")
+                .foregroundStyle(.secondary)
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .padding()
+    }
+
+    private func errorState(message: String) -> some View {
+        VStack(spacing: 12) {
+            Image(systemName: "exclamationmark.triangle")
+                .font(.largeTitle)
+                .foregroundStyle(.red)
+            Text(message)
+                .multilineTextAlignment(.center)
+                .foregroundStyle(.secondary)
+            Button("Retry") { Task { await loadBranches() } }
+                .buttonStyle(.borderedProminent)
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .padding()
+    }
+
+    private var form: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            ScrollView {
+                VStack(alignment: .leading, spacing: 20) {
+                    // Branch scope
+                    VStack(alignment: .leading, spacing: 10) {
+                        Label("Scope", systemImage: "arrow.triangle.branch")
+                            .font(.headline)
+
+                        HStack(spacing: 12) {
+                            VStack(alignment: .leading, spacing: 4) {
+                                Text("Head (changes)").font(.caption).foregroundStyle(.secondary)
+                                BranchPicker(selection: $headBranch, branches: branches)
+                            }
+                            Image(systemName: "arrow.right")
+                                .foregroundStyle(.tertiary)
+                                .padding(.top, 16)
+                            VStack(alignment: .leading, spacing: 4) {
+                                Text("Base (target)").font(.caption).foregroundStyle(.secondary)
+                                BranchPicker(selection: $baseBranch, branches: branches)
+                            }
+                        }
+
+                        if !headBranch.isEmpty && !baseBranch.isEmpty && headBranch == baseBranch {
+                            Label("Head and base branch are the same — the diff will be empty.", systemImage: "exclamationmark.triangle")
+                                .font(.caption)
+                                .foregroundStyle(.orange)
+                        }
+                    }
+
+                    Divider()
+
+                    // AI tool
+                    VStack(alignment: .leading, spacing: 10) {
+                        Label("AI Tool", systemImage: "cpu")
+                            .font(.headline)
+                        HStack(spacing: 8) {
+                            ForEach(tools, id: \.self) { tool in
+                                ToolToggle(tool: tool, isSelected: selectedTool == tool) {
+                                    selectedTool = tool
+                                }
+                            }
+                        }
+                    }
+
+                    if let err = createError {
+                        Label(err, systemImage: "xmark.circle")
+                            .foregroundStyle(.red)
+                            .font(.caption)
+                    }
+                }
+                .padding(20)
+            }
+
+            Divider()
+            footerButtons
+        }
+    }
+
+    private var footerButtons: some View {
+        HStack {
+            Spacer()
+            Button("Cancel") { dismiss() }
+                .keyboardShortcut(.escape)
+            Button {
+                Task { await createReview() }
+            } label: {
+                if isCreating {
+                    HStack(spacing: 6) {
+                        ProgressView().scaleEffect(0.7)
+                        Text("Creating…")
+                    }
+                } else {
+                    Text("Create Review")
+                }
+            }
+            .keyboardShortcut(.return)
+            .buttonStyle(.borderedProminent)
+            .disabled(isCreating || headBranch.isEmpty || baseBranch.isEmpty || selectedTool.isEmpty)
+        }
+        .padding(16)
+    }
+
+    // MARK: - Actions
+
+    private func loadBranches() async {
+        isLoadingBranches = true
+        loadError = nil
+        do {
+            let service = GitService(repoPath: repo.path)
+            async let branchList = service.localBranches()
+            async let defaultBase = service.defaultRemoteBranch()
+            let (loaded, detected) = try await (branchList, defaultBase)
+            branches = loaded.sorted { ($0.isCurrent ? 0 : 1) < ($1.isCurrent ? 0 : 1) }
+            headBranch = loaded.first(where: { $0.isCurrent })?.name ?? loaded.first?.name ?? ""
+            baseBranch = loaded.contains(where: { $0.name == detected }) ? detected : (repo.defaultBaseBranch)
+            selectedTool = settings.defaultAITool
+        } catch {
+            loadError = "Could not read repository: \(error.localizedDescription)"
+        }
+        isLoadingBranches = false
+    }
+
+    private func createReview() async {
+        isCreating = true
+        createError = nil
+        do {
+            let service = GitService(repoPath: repo.path)
+            let diffText = try await service.diff(head: headBranch, base: baseBranch)
+            let id = ReviewMetadata.makeID()
+            let meta = ReviewMetadata(
+                id: id,
+                repositoryName: repo.name,
+                repositoryPath: repo.path,
+                scope: .branch(head: headBranch, base: baseBranch),
+                aiTool: selectedTool,
+                status: .pending,
+                createdAt: Date(),
+                completedAt: nil
+            )
+            try store.createPendingReview(for: repo, metadata: meta, diff: diffText)
+            appState.selectedReviewID = id
+            dismiss()
+        } catch {
+            createError = error.localizedDescription
+            isCreating = false
+        }
+    }
+}
+
+// MARK: - Branch picker
+
+private struct BranchPicker: View {
+    @Binding var selection: String
+    let branches: [GitBranch]
+
+    var body: some View {
+        Menu {
+            ForEach(branches) { branch in
+                Button {
+                    selection = branch.name
+                } label: {
+                    HStack {
+                        Text(branch.name)
+                        if branch.isCurrent {
+                            Text("(current)").foregroundStyle(.secondary)
+                        }
+                    }
+                }
+            }
+        } label: {
+            HStack {
+                Image(systemName: "arrow.triangle.branch")
+                    .foregroundStyle(.secondary)
+                Text(selection.isEmpty ? "Select branch" : selection)
+                    .lineLimit(1)
+                Image(systemName: "chevron.up.chevron.down")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
+            .padding(.horizontal, 10)
+            .padding(.vertical, 6)
+            .background(Color(nsColor: .controlBackgroundColor))
+            .clipShape(RoundedRectangle(cornerRadius: 6))
+            .overlay(RoundedRectangle(cornerRadius: 6).stroke(Color(nsColor: .separatorColor), lineWidth: 1))
+        }
+        .menuStyle(.borderlessButton)
+        .fixedSize()
+    }
+}
+
+// MARK: - Tool toggle button
+
+private struct ToolToggle: View {
+    let tool: String
+    let isSelected: Bool
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            HStack(spacing: 5) {
+                Image(systemName: Process.isInstalled(tool) ? "checkmark.circle.fill" : "xmark.circle")
+                    .foregroundStyle(Process.isInstalled(tool) ? Color.green : Color.secondary)
+                    .font(.caption)
+                Text(tool.capitalized)
+                    .font(.subheadline)
+            }
+            .padding(.horizontal, 10)
+            .padding(.vertical, 6)
+            .background(isSelected ? Color.accentColor.opacity(0.15) : Color(nsColor: .controlBackgroundColor))
+            .overlay(
+                RoundedRectangle(cornerRadius: 6)
+                    .stroke(isSelected ? Color.accentColor : Color(nsColor: .separatorColor), lineWidth: isSelected ? 1.5 : 1)
+            )
+            .clipShape(RoundedRectangle(cornerRadius: 6))
+        }
+        .buttonStyle(.plain)
+    }
+}
