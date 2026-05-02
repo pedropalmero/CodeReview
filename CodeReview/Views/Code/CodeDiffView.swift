@@ -1,5 +1,25 @@
 import SwiftUI
 
+struct AlignedFile: Identifiable, Sendable {
+    let file: DiffFile
+    let aligned: AlignedDiff
+    let lineNumberWidth: CGFloat
+
+    var id: String { file.id }
+}
+
+enum DiffDisplayItem: Identifiable, Sendable {
+    case header(file: DiffFile)
+    case row(fileID: String, index: Int, row: AlignedRow, lineNumberWidth: CGFloat)
+
+    var id: String {
+        switch self {
+        case .header(let file): return "h-\(file.id)"
+        case .row(let fileID, let index, _, _): return "r-\(fileID)-\(index)"
+        }
+    }
+}
+
 struct CodeDiffView: View {
     let meta: ReviewMetadata
     let repo: Repository
@@ -7,7 +27,8 @@ struct CodeDiffView: View {
     @Environment(AppState.self) private var appState
     @Environment(ReviewStore.self) private var store
 
-    @State private var files: [DiffFile] = []
+    @State private var entries: [AlignedFile] = []
+    @State private var items: [DiffDisplayItem] = []
     @State private var isLoading = false
     @State private var selectedFileID: String?
 
@@ -23,7 +44,7 @@ struct CodeDiffView: View {
                         .foregroundStyle(.secondary)
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
-            } else if files.isEmpty {
+            } else if entries.isEmpty {
                 emptyDiffState
             } else {
                 diffContent
@@ -35,7 +56,7 @@ struct CodeDiffView: View {
         .onChange(of: meta.id) { selectedFileID = nil }
         .onChange(of: appState.pendingFileFocus) { _, ref in
             guard let ref else { return }
-            if let match = files.first(where: { $0.path == ref.path }) {
+            if let match = entries.first(where: { $0.file.path == ref.path }) {
                 selectedFileID = match.id
             }
             appState.pendingFileFocus = nil
@@ -74,19 +95,28 @@ struct CodeDiffView: View {
 
     private var diffContent: some View {
         HSplitView {
-            DiffFileListView(files: files, selectedFileID: $selectedFileID)
-                .frame(minWidth: 180, idealWidth: 220, maxWidth: 320)
+            DiffFileListView(
+                files: entries.map(\.file),
+                selectedFileID: $selectedFileID
+            )
+            .frame(minWidth: 180, idealWidth: 220, maxWidth: 320)
 
             ScrollViewReader { proxy in
-                ScrollView {
+                ScrollView(.vertical) {
                     LazyVStack(spacing: 0) {
-                        ForEach(files) { file in
-                            DiffFileView(file: file)
-                                .id(file.id)
-                            Divider()
+                        ForEach(items) { item in
+                            switch item {
+                            case .header(let file):
+                                DiffFileHeaderView(file: file)
+                                    .id(file.id)
+                            case .row(_, _, let row, let width):
+                                DiffRowView(row: row, lineNumberWidth: width)
+                            }
                         }
                     }
+                    .frame(maxWidth: .infinity, alignment: .topLeading)
                 }
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
                 .onChange(of: selectedFileID) { _, id in
                     guard let id else { return }
                     withAnimation {
@@ -94,6 +124,7 @@ struct CodeDiffView: View {
                     }
                 }
             }
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
     }
 
@@ -101,9 +132,30 @@ struct CodeDiffView: View {
         isLoading = true
         let raw = store.loadDiff(for: meta) ?? ""
         let result = await Task.detached(priority: .userInitiated) {
-            DiffParser.parse(raw)
+            let files = DiffParser.parse(raw)
+            let entries = files.map { file -> AlignedFile in
+                let aligned = DiffAlignment.align(file: file)
+                let width = DiffRowMetrics.lineNumberWidth(for: aligned.rows)
+                return AlignedFile(file: file, aligned: aligned, lineNumberWidth: width)
+            }
+            let items = entries.flatMap { entry -> [DiffDisplayItem] in
+                var out: [DiffDisplayItem] = [.header(file: entry.file)]
+                out.reserveCapacity(entry.aligned.rows.count + 1)
+                for (index, row) in entry.aligned.rows.enumerated() {
+                    out.append(
+                        .row(
+                            fileID: entry.file.id,
+                            index: index,
+                            row: row,
+                            lineNumberWidth: entry.lineNumberWidth
+                        ))
+                }
+                return out
+            }
+            return (entries, items)
         }.value
-        files = result
+        entries = result.0
+        items = result.1
         isLoading = false
     }
 

@@ -1,27 +1,9 @@
 import SwiftUI
 
-struct DiffFileView: View {
+struct DiffFileHeaderView: View {
     let file: DiffFile
-    private let aligned: AlignedDiff
-
-    init(file: DiffFile) {
-        self.file = file
-        self.aligned = DiffAlignment.align(file: file)
-    }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            fileHeader
-            DiffSideBySideEditor(
-                aligned: aligned,
-                language: LanguageDetector.language(for: file.path)
-            )
-            .frame(height: DiffSideBySideEditor.contentHeight(for: aligned))
-        }
-        .background(Color(nsColor: .windowBackgroundColor))
-    }
-
-    private var fileHeader: some View {
         HStack(spacing: 8) {
             Image(systemName: fileIcon)
                 .foregroundStyle(statusColor)
@@ -44,10 +26,9 @@ struct DiffFileView: View {
         }
         .padding(.horizontal, 12)
         .padding(.vertical, 8)
-        .background(Color(nsColor: .windowBackgroundColor))
-        .overlay(alignment: .bottom) {
-            Divider()
-        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(.bar)
+        .overlay(alignment: .bottom) { Divider() }
     }
 
     private var fileIcon: String {
