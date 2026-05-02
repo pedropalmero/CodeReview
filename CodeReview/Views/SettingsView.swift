@@ -17,27 +17,25 @@ struct SettingsView: View {
 struct AISettingsTab: View {
     @Environment(SettingsManager.self) private var settings
 
-    private let tools = ["claude", "codex", "opencode", "amp"]
-
     var body: some View {
         Form {
             Section("Default AI Tool") {
-                ForEach(tools, id: \.self) { tool in
+                ForEach(ToolRegistry.tools, id: \.id) { adapter in
                     HStack {
                         Label {
-                            Text(tool.capitalized)
+                            Text(adapter.displayName)
                         } icon: {
-                            Image(systemName: Process.isInstalled(tool) ? "checkmark.circle.fill" : "xmark.circle")
-                                .foregroundStyle(Process.isInstalled(tool) ? Color.green : Color.secondary)
+                            Image(systemName: adapter.isAvailable ? "checkmark.circle.fill" : "xmark.circle")
+                                .foregroundStyle(adapter.isAvailable ? Color.green : Color.secondary)
                         }
                         Spacer()
-                        if settings.defaultAITool == tool {
+                        if settings.defaultAITool == adapter.id {
                             Image(systemName: "checkmark")
                                 .foregroundStyle(Color.accentColor)
                         }
                     }
                     .contentShape(Rectangle())
-                    .onTapGesture { settings.defaultAITool = tool }
+                    .onTapGesture { settings.defaultAITool = adapter.id }
                 }
             }
         }

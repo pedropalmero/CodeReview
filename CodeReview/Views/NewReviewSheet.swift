@@ -16,7 +16,7 @@ struct NewReviewSheet: View {
     @State private var loadError: String?
     @State private var createError: String?
 
-    private let tools = ["claude", "codex", "opencode", "amp"]
+    private var tools: [String] { ToolRegistry.tools.map(\.id) }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {

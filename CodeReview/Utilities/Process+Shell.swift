@@ -18,7 +18,8 @@ extension Process {
     static func run(
         _ command: String,
         arguments: [String] = [],
-        workingDirectory: URL? = nil
+        workingDirectory: URL? = nil,
+        stdin: String? = nil
     ) throws -> String {
         let task = Process()
         task.executableURL = URL(fileURLWithPath: command)
@@ -31,7 +32,22 @@ extension Process {
         task.standardOutput = outPipe
         task.standardError = errPipe
 
+        let inPipe: Pipe?
+        if stdin != nil {
+            let pipe = Pipe()
+            task.standardInput = pipe
+            inPipe = pipe
+        } else {
+            inPipe = nil
+        }
+
         try task.run()
+
+        if let pipe = inPipe, let data = stdin?.data(using: .utf8) {
+            pipe.fileHandleForWriting.write(data)
+            try? pipe.fileHandleForWriting.close()
+        }
+
         task.waitUntilExit()
 
         let output = String(data: outPipe.fileHandleForReading.readDataToEndOfFile(), encoding: .utf8) ?? ""
