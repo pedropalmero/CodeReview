@@ -110,6 +110,13 @@ struct DiffParserTests {
         #expect(delCount == file.deletions)
     }
 
+    @Test func fileIDsAreStableAcrossReparses() {
+        let patch = Fixtures.diff("multi_file")
+        let ids1 = DiffParser.parse(patch).map(\.id)
+        let ids2 = DiffParser.parse(patch).map(\.id)
+        #expect(ids1 == ids2)
+    }
+
     @Test func tracksOldAndNewLineNumbersInContextLines() throws {
         let files = DiffParser.parse(Fixtures.diff("simple_modify"))
         let hunk = try #require(files.first?.hunks.first)

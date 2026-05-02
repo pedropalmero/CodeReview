@@ -174,9 +174,18 @@ final class ReviewStore {
         return parsed
     }
 
+    func reviews(for repo: Repository, matching scope: ReviewScope) -> [ReviewMetadata] {
+        (reviewsByRepo[repo.id] ?? []).filter { $0.scope == scope }
+    }
+
     func loadDiff(for metadata: ReviewMetadata) -> String? {
         let dir = reviewDirectory(for: metadata.repoSlug, reviewID: metadata.id)
         return try? String(contentsOf: dir.appendingPathComponent("diff.patch"), encoding: .utf8)
+    }
+
+    func loadRawOutput(for metadata: ReviewMetadata) -> String? {
+        let dir = reviewDirectory(for: metadata.repoSlug, reviewID: metadata.id)
+        return try? String(contentsOf: dir.appendingPathComponent("raw_output.md"), encoding: .utf8)
     }
 }
 

@@ -17,8 +17,33 @@ struct LanguageDetectorTests {
     }
 
     @Test func unknownExtensionFallsBackToNone() {
-        let lang = LanguageDetector.language(for: "src/index.ts")
+        let lang = LanguageDetector.language(for: "src/view.xaml")
         #expect(lang.name == "Text")
+    }
+
+    @Test func dartExtension() {
+        let lang = LanguageDetector.language(for: "lib/main.dart")
+        #expect(lang.name == "Dart")
+    }
+
+    @Test func typescriptExtension() {
+        let lang = LanguageDetector.language(for: "src/index.ts")
+        #expect(lang.name == "C-family")
+    }
+
+    @Test func pythonExtension() {
+        let lang = LanguageDetector.language(for: "scripts/build.py")
+        #expect(lang.name == "Hash-family")
+    }
+
+    @Test func goExtension() {
+        let lang = LanguageDetector.language(for: "main.go")
+        #expect(lang.name == "C-family")
+    }
+
+    @Test func rustExtension() {
+        let lang = LanguageDetector.language(for: "src/main.rs")
+        #expect(lang.name == "C-family")
     }
 
     @Test func noExtensionFallsBackToNone() {

@@ -258,3 +258,63 @@ struct ReviewStoreTests {
         #expect(store.loadDiff(for: meta) == "diff content here")
     }
 }
+
+// MARK: - Scope query tests
+
+@Suite("ReviewStore scope queries")
+@MainActor
+struct ReviewStoreScopeQueryTests {
+
+    @Test func reviewsMatchingScopeReturnsOnlyMatchingBranchReviews() throws {
+        let tmp = TempDirectory()
+        let store = ReviewStore(dataRoot: tmp.url)
+        let repo = Repository(name: "MyApp", path: "/Users/dev/myapp")
+        store.addRepository(repo)
+
+        func makeMeta(head: String, base: String) -> ReviewMetadata {
+            ReviewMetadata(
+                id: ReviewMetadata.makeID(),
+                repositoryName: repo.name,
+                repositoryPath: repo.path,
+                scope: .branch(head: head, base: base),
+                aiTool: "claude",
+                status: .pending,
+                createdAt: Date(),
+                completedAt: nil
+            )
+        }
+
+        let target = makeMeta(head: "feature", base: "main")
+        let other = makeMeta(head: "hotfix", base: "main")
+        try store.createPendingReview(for: repo, metadata: target, diff: "")
+        try store.createPendingReview(for: repo, metadata: other, diff: "")
+
+        let matches = store.reviews(for: repo, matching: .branch(head: "feature", base: "main"))
+        #expect(matches.count == 1)
+        #expect(matches[0].id == target.id)
+    }
+
+    @Test func reviewsMatchingScopeCountsMultipleReviewsForSameBranches() throws {
+        let tmp = TempDirectory()
+        let store = ReviewStore(dataRoot: tmp.url)
+        let repo = Repository(name: "MyApp", path: "/Users/dev/myapp")
+        store.addRepository(repo)
+
+        for _ in 0..<3 {
+            let meta = ReviewMetadata(
+                id: ReviewMetadata.makeID(),
+                repositoryName: repo.name,
+                repositoryPath: repo.path,
+                scope: .branch(head: "feature", base: "main"),
+                aiTool: "claude",
+                status: .pending,
+                createdAt: Date(),
+                completedAt: nil
+            )
+            try store.createPendingReview(for: repo, metadata: meta, diff: "")
+        }
+
+        let matches = store.reviews(for: repo, matching: .branch(head: "feature", base: "main"))
+        #expect(matches.count == 3)
+    }
+}

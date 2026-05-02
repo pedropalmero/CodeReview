@@ -8,56 +8,67 @@ struct CodeDiffView: View {
     @Environment(ReviewStore.self) private var store
 
     @State private var files: [DiffFile] = []
-    @State private var selectedFileID: UUID?
+    @State private var isLoading = false
+    @State private var selectedFileID: String?
+
+    private var loadKey: String { "\(meta.id)-\(meta.status)" }
 
     var body: some View {
         Group {
-            switch meta.status {
-            case .pending:
-                statusPlaceholder(
-                    image: "clock",
-                    title: "Not Yet Run",
-                    message: "Run the review to load the diff."
-                )
-            case .running:
+            if isLoading {
                 VStack(spacing: 16) {
                     ProgressView()
                         .controlSize(.large)
-                    Text("Running with \(meta.aiTool.capitalized)…")
+                    Text("Loading code changes…")
                         .foregroundStyle(.secondary)
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
-            case .failed:
-                statusPlaceholder(
-                    image: "xmark.circle.fill",
-                    title: "Review Failed",
-                    message: "Re-run to try again."
-                )
-            case .completed:
-                if files.isEmpty {
-                    statusPlaceholder(
-                        image: "doc.badge.ellipsis",
-                        title: "Diff Unavailable",
-                        message: "The diff.patch file could not be loaded."
-                    )
-                } else {
-                    diffContent
-                }
+            } else if files.isEmpty {
+                emptyDiffState
+            } else {
+                diffContent
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(Color(nsColor: .windowBackgroundColor))
-        .onAppear { loadDiff() }
-        .onChange(of: meta.id) {
-            selectedFileID = nil
-            loadDiff()
-        }
+        .task(id: loadKey) { await loadDiff() }
+        .onChange(of: meta.id) { selectedFileID = nil }
         .onChange(of: appState.pendingFileFocus) { _, ref in
             guard let ref else { return }
             if let match = files.first(where: { $0.path == ref.path }) {
                 selectedFileID = match.id
             }
             appState.pendingFileFocus = nil
+        }
+    }
+
+    @ViewBuilder
+    private var emptyDiffState: some View {
+        switch meta.status {
+        case .pending:
+            statusPlaceholder(
+                image: "doc.badge.ellipsis",
+                title: "Diff Unavailable",
+                message: "The diff.patch file could not be loaded."
+            )
+        case .running:
+            statusPlaceholder(
+                image: "arrow.trianglehead.2.clockwise",
+                title: "Review Running",
+                message: "Diff will appear when the review completes."
+            )
+        case .failed:
+            statusPlaceholder(
+                image: "xmark.circle.fill",
+                title: "Review Failed",
+                message: "The diff.patch file could not be loaded."
+            )
+        case .completed:
+            statusPlaceholder(
+                image: "doc.badge.ellipsis",
+                title: "Diff Unavailable",
+                message: "The diff.patch file could not be loaded."
+            )
         }
     }
 
@@ -86,13 +97,14 @@ struct CodeDiffView: View {
         }
     }
 
-    private func loadDiff() {
-        guard meta.status == .completed else {
-            files = []
-            return
-        }
+    private func loadDiff() async {
+        isLoading = true
         let raw = store.loadDiff(for: meta) ?? ""
-        files = DiffParser.parse(raw)
+        let result = await Task.detached(priority: .userInitiated) {
+            DiffParser.parse(raw)
+        }.value
+        files = result
+        isLoading = false
     }
 
     private func statusPlaceholder(image: String, title: String, message: String) -> some View {

@@ -99,6 +99,46 @@ struct ModelCodableTests {
         #expect(decoded.hunks[0].lines.count == 3)
     }
 
+    @Test func reviewMetadataDecodesLegacyJsonMissingNewFields() throws {
+        // JSON written before errorMessage/exitCode were added should decode without error
+        let json = """
+            {
+                "aiTool": "claude",
+                "completedAt": "2024-01-01T12:16:40Z",
+                "createdAt": "2024-01-01T12:00:00Z",
+                "id": "review-20240101-120000-abc123",
+                "repositoryName": "MyApp",
+                "repositoryPath": "/Users/dev/myapp",
+                "scope": {"branch": {"base": "main", "head": "feature/x"}},
+                "status": "failed"
+            }
+            """
+        let decoded = try JSONDecoder.isoDecoder.decode(ReviewMetadata.self, from: Data(json.utf8))
+        #expect(decoded.status == .failed)
+        #expect(decoded.errorMessage == nil)
+        #expect(decoded.exitCode == nil)
+    }
+
+    @Test func reviewMetadataPersistsAndReloadsErrorFields() throws {
+        var meta = ReviewMetadata(
+            id: "review-20240101-120000-abc123",
+            repositoryName: "MyApp",
+            repositoryPath: "/Users/dev/myapp",
+            scope: .branch(head: "feature/x", base: "main"),
+            aiTool: "claude",
+            status: .failed,
+            createdAt: Date(timeIntervalSince1970: 1_700_000_000),
+            completedAt: Date(timeIntervalSince1970: 1_700_001_000)
+        )
+        meta.errorMessage = "tool exited with error"
+        meta.exitCode = 42
+
+        let data = try JSONEncoder.isoEncoder.encode(meta)
+        let decoded = try JSONDecoder.isoDecoder.decode(ReviewMetadata.self, from: data)
+        #expect(decoded.errorMessage == "tool exited with error")
+        #expect(decoded.exitCode == 42)
+    }
+
     @Test func diffLinePreservesOptionalLineNumbers() throws {
         let addLine = DiffLine(type: .addition, content: "new", oldNumber: nil, newNumber: 5)
         let delLine = DiffLine(type: .deletion, content: "old", oldNumber: 3, newNumber: nil)

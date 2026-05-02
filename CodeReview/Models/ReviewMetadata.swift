@@ -9,6 +9,8 @@ struct ReviewMetadata: Codable, Identifiable, Hashable, Sendable {
     var status: ReviewStatus
     let createdAt: Date
     var completedAt: Date?
+    var errorMessage: String?
+    var exitCode: Int32?
 
     static func makeID() -> String {
         let formatter = DateFormatter()

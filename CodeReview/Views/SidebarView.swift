@@ -35,10 +35,13 @@ struct SidebarView: View {
                 .environment(store)
         }
         .sheet(item: $repoForNewReview) { repo in
-            NewReviewSheet(repo: repo)
-                .environment(store)
-                .environment(appState)
-                .environment(appState.settings)
+            NewReviewSheet(repo: repo) { newID in
+                appState.selectedReviewID = newID
+                repoForNewReview = nil
+            }
+            .environment(store)
+            .environment(appState)
+            .environment(appState.settings)
         }
     }
 

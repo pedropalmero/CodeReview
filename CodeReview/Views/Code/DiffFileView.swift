@@ -2,8 +2,12 @@ import SwiftUI
 
 struct DiffFileView: View {
     let file: DiffFile
+    private let aligned: AlignedDiff
 
-    private var aligned: AlignedDiff { DiffAlignment.align(file: file) }
+    init(file: DiffFile) {
+        self.file = file
+        self.aligned = DiffAlignment.align(file: file)
+    }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
@@ -12,7 +16,7 @@ struct DiffFileView: View {
                 aligned: aligned,
                 language: LanguageDetector.language(for: file.path)
             )
-            .frame(minHeight: 120)
+            .frame(height: DiffSideBySideEditor.contentHeight(for: aligned))
         }
         .background(Color(nsColor: .windowBackgroundColor))
     }

@@ -36,11 +36,12 @@ enum DiffAlignment {
             switch line.type {
             case .context:
                 rows += flushed(&pending)
-                rows.append(AlignedRow(
-                    left: .content(line.content, lineNumber: line.oldNumber ?? 0),
-                    right: .content(line.content, lineNumber: line.newNumber ?? 0),
-                    isContext: true
-                ))
+                rows.append(
+                    AlignedRow(
+                        left: .content(line.content, lineNumber: line.oldNumber ?? 0),
+                        right: .content(line.content, lineNumber: line.newNumber ?? 0),
+                        isContext: true
+                    ))
             case .deletion, .addition:
                 pending.append(line)
             case .noNewline:

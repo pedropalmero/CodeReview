@@ -84,6 +84,54 @@ struct ProcessShellTests {
         #expect(output == "from fallback")
     }
 
+    @Test func runStreaming_deliversChunksAndReturnsFullOutput() throws {
+        let collector = ChunkCollector()
+        let output = try Process.runStreaming(
+            "/bin/sh",
+            arguments: ["-c", "printf 'a'; printf 'b'; printf 'c'"],
+            onChunk: { collector.add($0) }
+        )
+        let received = collector.all
+        #expect(!received.isEmpty)
+        #expect(received.joined() == "abc")
+        #expect(output == "abc")
+    }
+
+    @Test func runStreaming_throwsOnNonZeroExit_withStderr() throws {
+        #expect(throws: ShellError.self) {
+            try Process.runStreaming(
+                "/bin/sh",
+                arguments: ["-c", "echo err >&2; exit 5"],
+                onChunk: { _ in }
+            )
+        }
+    }
+
+    @Test func runStreaming_nonZeroExit_hasCorrectStatusAndStderr() throws {
+        do {
+            try Process.runStreaming(
+                "/bin/sh",
+                arguments: ["-c", "printf 'err msg' >&2; exit 3"],
+                onChunk: { _ in }
+            )
+            Issue.record("Expected ShellError to be thrown")
+        } catch let err as ShellError {
+            #expect(err.status == 3)
+            #expect(err.stderr.contains("err msg"))
+        }
+    }
+
+    @Test func runStreaming_stdin_pipesBytesToProcess() throws {
+        let collector = ChunkCollector()
+        let output = try Process.runStreaming(
+            "/bin/cat",
+            stdin: "streamed input",
+            onChunk: { collector.add($0) }
+        )
+        #expect(output == "streamed input")
+        #expect(collector.all.joined() == "streamed input")
+    }
+
     private func makeExecutable(named name: String, in directory: URL, output: String = "") throws -> URL {
         let executable = directory.appendingPathComponent(name)
         let script = "#!/bin/sh\nprintf '\(output)'\n"

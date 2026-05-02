@@ -2,7 +2,7 @@ import SwiftUI
 
 struct DiffFileListView: View {
     let files: [DiffFile]
-    @Binding var selectedFileID: UUID?
+    @Binding var selectedFileID: String?
 
     var body: some View {
         List(files, selection: $selectedFileID) { file in

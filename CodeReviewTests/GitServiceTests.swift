@@ -144,7 +144,8 @@ struct GitServiceTests {
     }
 
     @Test func changedFilesParsesAddedModifiedDeletedRenamed() async throws {
-        let output = "A\tSources/New.swift\nM\tSources/Old.swift\n"
+        let output =
+            "A\tSources/New.swift\nM\tSources/Old.swift\n"
             + "D\tSources/Gone.swift\nR100\tSources/Before.swift\tSources/After.swift\n"
         let service = GitService(runner: stubRunner(response: output))
         let files = try await service.changedFiles(head: "feature", base: "main")

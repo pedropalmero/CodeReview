@@ -2,9 +2,9 @@ import SwiftUI
 
 struct NewReviewSheet: View {
     let repo: Repository
+    let onCreated: (String) -> Void
     @Environment(\.dismiss) private var dismiss
     @Environment(ReviewStore.self) private var store
-    @Environment(AppState.self) private var appState
     @Environment(SettingsManager.self) private var settings
 
     @State private var branches: [GitBranch] = []
@@ -17,6 +17,11 @@ struct NewReviewSheet: View {
     @State private var createError: String?
 
     private var tools: [String] { ToolRegistry.tools.map(\.id) }
+
+    private var existingReviewCount: Int {
+        guard !headBranch.isEmpty, !baseBranch.isEmpty else { return 0 }
+        return store.reviews(for: repo, matching: .branch(head: headBranch, base: baseBranch)).count
+    }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
@@ -115,6 +120,17 @@ struct NewReviewSheet: View {
                             .font(.caption)
                             .foregroundStyle(.orange)
                         }
+
+                        if existingReviewCount > 0 {
+                            Label(
+                                "\(existingReviewCount) existing "
+                                    + "review\(existingReviewCount == 1 ? "" : "s") "
+                                    + "for these branches.",
+                                systemImage: "info.circle"
+                            )
+                            .font(.caption)
+                            .foregroundStyle(.orange)
+                        }
                     }
 
                     Divider()
@@ -208,8 +224,8 @@ struct NewReviewSheet: View {
                 completedAt: nil
             )
             try store.createPendingReview(for: repo, metadata: meta, diff: diffText)
-            appState.selectedReviewID = id
-            dismiss()
+            isCreating = false
+            onCreated(id)
         } catch {
             createError = error.localizedDescription
             isCreating = false

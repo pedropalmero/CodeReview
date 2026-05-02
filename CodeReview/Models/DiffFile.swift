@@ -1,7 +1,7 @@
 import Foundation
 
 struct DiffFile: Codable, Identifiable, Hashable, Sendable {
-    let id: UUID
+    let id: String
     var path: String
     var oldPath: String?
     var status: FileStatus
@@ -10,7 +10,6 @@ struct DiffFile: Codable, Identifiable, Hashable, Sendable {
     var hunks: [DiffHunk]
 
     init(
-        id: UUID = UUID(),
         path: String,
         oldPath: String? = nil,
         status: FileStatus,
@@ -18,7 +17,7 @@ struct DiffFile: Codable, Identifiable, Hashable, Sendable {
         deletions: Int = 0,
         hunks: [DiffHunk] = []
     ) {
-        self.id = id
+        self.id = path
         self.path = path
         self.oldPath = oldPath
         self.status = status

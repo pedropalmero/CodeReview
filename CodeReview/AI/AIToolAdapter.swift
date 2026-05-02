@@ -12,13 +12,17 @@ protocol AIToolAdapter: Sendable {
     /// True iff the CLI is on PATH right now.
     var isAvailable: Bool { get }
 
-    /// Run the prompt against the tool in the given working directory.
+    /// Run the prompt against the tool in the given working directory, streaming output chunks.
     /// Returns the full stdout. Throws `AIToolError` on failure.
-    func run(prompt: String, cwd: URL) async throws -> String
+    func run(prompt: String, cwd: URL, onChunk: @escaping @Sendable (String) -> Void) async throws -> String
 }
 
 extension AIToolAdapter {
     var isAvailable: Bool { Process.isInstalled(id) }
+
+    func run(prompt: String, cwd: URL) async throws -> String {
+        try await run(prompt: prompt, cwd: cwd, onChunk: { _ in })
+    }
 }
 
 // MARK: - Errors

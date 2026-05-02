@@ -82,7 +82,7 @@ struct AIToolAdapterTests {
             let id = "claude"
             let displayName = "Claude"
             let isAvailable = false
-            func run(prompt: String, cwd: URL) async throws -> String {
+            func run(prompt: String, cwd: URL, onChunk: @escaping @Sendable (String) -> Void) async throws -> String {
                 guard isAvailable else { throw AIToolError.notInstalled(tool: id) }
                 return ""
             }
