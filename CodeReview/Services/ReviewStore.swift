@@ -163,6 +163,17 @@ final class ReviewStore {
         if let err = caughtError { throw err }
     }
 
+    func deleteReview(_ metadata: ReviewMetadata, for repo: Repository) throws {
+        let dir = reviewDirectory(for: repo.slug, reviewID: metadata.id)
+        if FileManager.default.fileExists(atPath: dir.path) {
+            try FileManager.default.removeItem(at: dir)
+        }
+        if var reviews = reviewsByRepo[repo.id] {
+            reviews.removeAll { $0.id == metadata.id }
+            reviewsByRepo[repo.id] = reviews
+        }
+    }
+
     /// Updates metadata on disk and in memory (e.g. status change after AI run).
     func updateReviewMetadata(_ metadata: ReviewMetadata, for repo: Repository) throws {
         let dir = reviewDirectory(for: repo.slug, reviewID: metadata.id)

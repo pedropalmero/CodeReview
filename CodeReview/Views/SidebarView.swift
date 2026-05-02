@@ -6,6 +6,7 @@ struct SidebarView: View {
     @Environment(ReviewStore.self) private var store
     @State private var showAddRepository = false
     @State private var repoForNewReview: Repository?
+    @State private var reviewPendingDeletion: (meta: ReviewMetadata, repo: Repository)?
 
     var body: some View {
         @Bindable var appState = appState
@@ -20,6 +21,22 @@ struct SidebarView: View {
         }
         .listStyle(.sidebar)
         .navigationTitle("Code Review")
+        .confirmationDialog(
+            "Delete Review?",
+            isPresented: Binding(
+                get: { reviewPendingDeletion != nil },
+                set: { if !$0 { reviewPendingDeletion = nil } }
+            ),
+            titleVisibility: .visible
+        ) {
+            Button("Delete", role: .destructive) {
+                if let (meta, repo) = reviewPendingDeletion {
+                    executeDelete(meta, in: repo)
+                }
+            }
+        } message: {
+            Text("This cannot be undone.")
+        }
         .toolbar {
             ToolbarItem(placement: .primaryAction) {
                 Button {
@@ -52,8 +69,9 @@ struct SidebarView: View {
             if group.reviews.count == 1, let only = group.reviews.first {
                 ReviewRow(meta: only)
                     .tag(only.id)
+                    .contextMenu { deleteButton(for: only, in: repo) }
             } else {
-                ScopeDisclosure(group: group)
+                ScopeDisclosure(group: group, onDelete: { meta in reviewPendingDeletion = (meta, repo) })
             }
         }
         Button {
@@ -65,6 +83,23 @@ struct SidebarView: View {
         }
         .buttonStyle(.plain)
         .padding(.vertical, 2)
+    }
+
+    @ViewBuilder
+    private func deleteButton(for meta: ReviewMetadata, in repo: Repository) -> some View {
+        Button(role: .destructive) {
+            reviewPendingDeletion = (meta, repo)
+        } label: {
+            Label("Delete Review", systemImage: "trash")
+        }
+        .disabled(appState.reviewRunner.runningIDs.contains(meta.id))
+    }
+
+    private func executeDelete(_ meta: ReviewMetadata, in repo: Repository) {
+        if appState.selectedReviewID == meta.id {
+            appState.selectedReviewID = nil
+        }
+        try? store.deleteReview(meta, for: repo)
     }
 }
 
@@ -185,7 +220,9 @@ enum SidebarReviewGrouper {
 }
 
 private struct ScopeDisclosure: View {
+    @Environment(AppState.self) private var appState
     let group: ReviewGroup
+    let onDelete: (ReviewMetadata) -> Void
     @State private var isExpanded = true
 
     var body: some View {
@@ -193,6 +230,14 @@ private struct ScopeDisclosure: View {
             ForEach(group.reviews) { meta in
                 ReviewRow(meta: meta)
                     .tag(meta.id)
+                    .contextMenu {
+                        Button(role: .destructive) {
+                            onDelete(meta)
+                        } label: {
+                            Label("Delete Review", systemImage: "trash")
+                        }
+                        .disabled(appState.reviewRunner.runningIDs.contains(meta.id))
+                    }
             }
         } label: {
             ScopeGroupHeader(group: group)

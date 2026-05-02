@@ -52,6 +52,7 @@ struct ReviewDetailView: View {
     @Environment(AppState.self) private var appState
     @Environment(ReviewStore.self) private var store
     @State private var codeDiffViewModel = CodeDiffViewModel()
+    @State private var showDeleteConfirmation = false
 
     var body: some View {
         @Bindable var appState = appState
@@ -79,6 +80,9 @@ struct ReviewDetailView: View {
             ToolbarItem(placement: .primaryAction) {
                 Menu {
                     Button("Open in Finder") { openInFinder() }
+                    Divider()
+                    Button("Delete Review", role: .destructive) { showDeleteConfirmation = true }
+                        .disabled(appState.reviewRunner.runningIDs.contains(meta.id))
                 } label: {
                     Image(systemName: "ellipsis.circle")
                 }
@@ -87,6 +91,15 @@ struct ReviewDetailView: View {
         .onChange(of: meta.id) {
             appState.selectedTab = .summary
             appState.pendingFileFocus = nil
+        }
+        .confirmationDialog(
+            "Delete Review?",
+            isPresented: $showDeleteConfirmation,
+            titleVisibility: .visible
+        ) {
+            Button("Delete", role: .destructive) { deleteReview() }
+        } message: {
+            Text("This cannot be undone.")
         }
     }
 
@@ -99,5 +112,10 @@ struct ReviewDetailView: View {
     private func openInFinder() {
         let dir = store.reviewDirectory(for: repo.slug, reviewID: meta.id)
         NSWorkspace.shared.activateFileViewerSelecting([dir])
+    }
+
+    private func deleteReview() {
+        appState.selectedReviewID = nil
+        try? store.deleteReview(meta, for: repo)
     }
 }
