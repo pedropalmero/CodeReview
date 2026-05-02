@@ -1,0 +1,234 @@
+import SwiftUI
+import AppKit
+
+struct SidebarView: View {
+    @Environment(AppState.self) private var appState
+    @Environment(ReviewStore.self) private var store
+    @State private var showAddRepository = false
+
+    var body: some View {
+        @Bindable var appState = appState
+        List(selection: $appState.selectedReviewID) {
+            ForEach(store.repositories) { repo in
+                Section {
+                    repoSection(for: repo)
+                } header: {
+                    RepositoryHeader(repo: repo)
+                }
+            }
+        }
+        .listStyle(.sidebar)
+        .navigationTitle("Code Review")
+        .toolbar {
+            ToolbarItem(placement: .primaryAction) {
+                Button {
+                    showAddRepository = true
+                } label: {
+                    Label("Add Repository", systemImage: "plus")
+                }
+                .help("Add a repository")
+            }
+        }
+        .sheet(isPresented: $showAddRepository) {
+            AddRepositorySheet()
+                .environment(store)
+        }
+    }
+
+    @ViewBuilder
+    private func repoSection(for repo: Repository) -> some View {
+        let reviews = store.reviewsByRepo[repo.id] ?? []
+        if reviews.isEmpty {
+            Label("No reviews yet", systemImage: "tray")
+                .font(.caption)
+                .foregroundStyle(.secondary)
+        } else {
+            ForEach(reviews) { meta in
+                ReviewRow(meta: meta)
+                    .tag(meta.id)
+            }
+        }
+    }
+}
+
+// MARK: - Repository header
+
+struct RepositoryHeader: View {
+    @Environment(ReviewStore.self) private var store
+    let repo: Repository
+
+    var body: some View {
+        HStack {
+            Image(systemName: "folder.fill")
+                .foregroundStyle(Color.accentColor)
+            Text(repo.name)
+                .font(.headline)
+            Spacer()
+            Menu {
+                Button(role: .destructive) {
+                    store.removeRepository(repo)
+                } label: {
+                    Label("Remove Repository", systemImage: "trash")
+                }
+            } label: {
+                Image(systemName: "ellipsis.circle")
+                    .foregroundStyle(.secondary)
+            }
+            .menuStyle(.borderlessButton)
+            .frame(width: 20)
+        }
+    }
+}
+
+// MARK: - Review row
+
+struct ReviewRow: View {
+    let meta: ReviewMetadata
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 3) {
+            HStack(spacing: 6) {
+                AIToolBadge(tool: meta.aiTool)
+                Spacer()
+                StatusBadge(status: meta.status)
+            }
+            Text(meta.scopeDescription)
+                .font(.subheadline)
+                .lineLimit(1)
+            Text(meta.createdAt, style: .relative)
+                .font(.caption)
+                .foregroundStyle(.secondary)
+        }
+        .padding(.vertical, 2)
+    }
+}
+
+struct AIToolBadge: View {
+    let tool: String
+
+    var body: some View {
+        Text(tool.capitalized)
+            .font(.caption.bold())
+            .padding(.horizontal, 6)
+            .padding(.vertical, 2)
+            .background(Color.accentColor.opacity(0.12))
+            .foregroundStyle(Color.accentColor)
+            .clipShape(RoundedRectangle(cornerRadius: 4))
+    }
+}
+
+struct StatusBadge: View {
+    let status: ReviewStatus
+
+    var body: some View {
+        Text(status.rawValue.capitalized)
+            .font(.caption2)
+            .padding(.horizontal, 5)
+            .padding(.vertical, 1)
+            .background(status.color.opacity(0.15))
+            .foregroundStyle(status.color)
+            .clipShape(Capsule())
+    }
+}
+
+// MARK: - Add repository sheet
+
+struct AddRepositorySheet: View {
+    @Environment(\.dismiss) private var dismiss
+    @Environment(ReviewStore.self) private var store
+    @State private var repoPath = ""
+    @State private var baseBranch = "main"
+    @State private var errorMessage: String?
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 20) {
+            Text("Add Repository")
+                .font(.title2.bold())
+
+            VStack(alignment: .leading, spacing: 8) {
+                Text("Path").font(.headline)
+                HStack {
+                    TextField("/path/to/your/repo", text: $repoPath)
+                        .textFieldStyle(.roundedBorder)
+                    Button("Browse…") {
+                        browseForDirectory()
+                    }
+                }
+            }
+
+            VStack(alignment: .leading, spacing: 8) {
+                Text("Default base branch").font(.headline)
+                TextField("main", text: $baseBranch)
+                    .textFieldStyle(.roundedBorder)
+                    .frame(maxWidth: 160)
+            }
+
+            if let error = errorMessage {
+                Label(error, systemImage: "exclamationmark.triangle.fill")
+                    .foregroundStyle(.red)
+                    .font(.caption)
+            }
+
+            Spacer()
+
+            HStack {
+                Spacer()
+                Button("Cancel") { dismiss() }
+                    .keyboardShortcut(.escape)
+                Button("Add Repository") { addRepository() }
+                    .keyboardShortcut(.return)
+                    .buttonStyle(.borderedProminent)
+                    .disabled(repoPath.isEmpty)
+            }
+        }
+        .padding(24)
+        .frame(minWidth: 460, minHeight: 260)
+    }
+
+    private func browseForDirectory() {
+        let panel = NSOpenPanel()
+        panel.canChooseFiles = false
+        panel.canChooseDirectories = true
+        panel.allowsMultipleSelection = false
+        panel.title = "Select Repository"
+        panel.prompt = "Add"
+        if panel.runModal() == .OK, let url = panel.url {
+            repoPath = url.path
+        }
+    }
+
+    private func addRepository() {
+        let trimmed = repoPath.trimmingCharacters(in: .whitespacesAndNewlines)
+        let url = URL(fileURLWithPath: trimmed)
+        guard FileManager.default.fileExists(atPath: url.appendingPathComponent(".git").path) else {
+            errorMessage = "Not a valid git repository (no .git directory found)"
+            return
+        }
+        let name = url.lastPathComponent
+        let branch = baseBranch.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? "main" : baseBranch
+        store.addRepository(Repository(name: name, path: trimmed, defaultBaseBranch: branch))
+        dismiss()
+    }
+}
+
+// MARK: - Model display helpers
+
+extension ReviewMetadata {
+    var scopeDescription: String {
+        switch scope {
+        case let .branch(head, base): return "\(head) → \(base)"
+        case let .githubPR(_, number, repo): return "\(repo) #\(number)"
+        }
+    }
+}
+
+extension ReviewStatus {
+    var color: Color {
+        switch self {
+        case .completed: return .green
+        case .running: return .blue
+        case .failed: return .red
+        case .pending: return .secondary
+        }
+    }
+}

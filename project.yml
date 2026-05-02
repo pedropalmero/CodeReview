@@ -1,0 +1,56 @@
+name: CodeReview
+options:
+  bundleIdPrefix: com.pedro
+  deploymentTarget:
+    macOS: "14.0"
+  groupSortPosition: top
+  generateEmptyDirectories: true
+  transitivelyLinkDependencies: true
+
+settings:
+  base:
+    MACOSX_DEPLOYMENT_TARGET: "14.0"
+    SWIFT_VERSION: "6.0"
+    SWIFT_STRICT_CONCURRENCY: minimal
+    MARKETING_VERSION: "1.0.0"
+    CURRENT_PROJECT_VERSION: "1"
+    CODE_SIGN_IDENTITY: "-"
+    CODE_SIGNING_REQUIRED: "NO"
+    ENABLE_HARDENED_RUNTIME: "NO"
+    DEBUG_INFORMATION_FORMAT: dwarf-with-dsym
+
+targets:
+  CodeReview:
+    type: application
+    platform: macOS
+    deploymentTarget: "14.0"
+    sources:
+      - path: CodeReview
+        excludes:
+          - "**/*.md"
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.pedro.CodeReview
+        INFOPLIST_FILE: CodeReview/Info.plist
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        COMBINE_HIDPI_IMAGES: "YES"
+        CODE_SIGN_IDENTITY: "-"
+        CODE_SIGNING_REQUIRED: "NO"
+        SWIFT_STRICT_CONCURRENCY: minimal
+    info:
+      path: CodeReview/Info.plist
+      properties:
+        CFBundleDisplayName: Code Review
+        LSMinimumSystemVersion: "$(MACOSX_DEPLOYMENT_TARGET)"
+        NSPrincipalClass: NSApplication
+        LSApplicationCategoryType: public.app-category.developer-tools
+
+schemes:
+  CodeReview:
+    build:
+      targets:
+        CodeReview: all
+    run:
+      config: Debug
+    archive:
+      config: Release

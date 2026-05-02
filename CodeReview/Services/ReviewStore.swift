@@ -1,0 +1,179 @@
+import Foundation
+import Observation
+
+@Observable
+@MainActor
+final class ReviewStore {
+    var repositories: [Repository] = []
+    var reviewsByRepo: [UUID: [ReviewMetadata]] = [:]
+
+    let dataRoot: URL
+
+    init() {
+        let home = FileManager.default.homeDirectoryForCurrentUser
+        self.dataRoot = home.appendingPathComponent(".code-review-data")
+        bootstrap()
+        loadRepositories()
+    }
+
+    // MARK: - Setup
+
+    private func bootstrap() {
+        let dirs = [
+            dataRoot,
+            dataRoot.appendingPathComponent("reviews")
+        ]
+        dirs.forEach { try? FileManager.default.createDirectory(at: $0, withIntermediateDirectories: true) }
+    }
+
+    private var repositoriesURL: URL {
+        dataRoot.appendingPathComponent("repositories.json")
+    }
+
+    // MARK: - Repositories
+
+    func loadRepositories() {
+        guard
+            let data = try? Data(contentsOf: repositoriesURL),
+            let repos = try? JSONDecoder.isoDecoder.decode([Repository].self, from: data)
+        else {
+            repositories = []
+            return
+        }
+        repositories = repos
+        repos.forEach { loadReviewsMetadata(for: $0) }
+    }
+
+    func addRepository(_ repo: Repository) {
+        guard !repositories.contains(where: { $0.path == repo.path }) else { return }
+        repositories.append(repo)
+        saveRepositories()
+        loadReviewsMetadata(for: repo)
+    }
+
+    func removeRepository(_ repo: Repository) {
+        repositories.removeAll { $0.id == repo.id }
+        reviewsByRepo.removeValue(forKey: repo.id)
+        saveRepositories()
+    }
+
+    private func saveRepositories() {
+        guard let data = try? JSONEncoder.isoEncoder.encode(repositories) else { return }
+        try? data.write(to: repositoriesURL, options: .atomic)
+    }
+
+    // MARK: - Reviews
+
+    func reviewDirectory(for repoSlug: String, reviewID: String) -> URL {
+        dataRoot
+            .appendingPathComponent("reviews")
+            .appendingPathComponent(repoSlug)
+            .appendingPathComponent(reviewID)
+    }
+
+    func loadReviewsMetadata(for repo: Repository) {
+        let repoDir = dataRoot
+            .appendingPathComponent("reviews")
+            .appendingPathComponent(repo.slug)
+
+        guard let entries = try? FileManager.default.contentsOfDirectory(
+            at: repoDir,
+            includingPropertiesForKeys: [.isDirectoryKey],
+            options: .skipsHiddenFiles
+        ) else {
+            reviewsByRepo[repo.id] = []
+            return
+        }
+
+        let metas: [ReviewMetadata] = entries
+            .filter { (try? $0.resourceValues(forKeys: [.isDirectoryKey]).isDirectory) == true }
+            .compactMap { dir in
+                let metaURL = dir.appendingPathComponent("review.json")
+                guard
+                    let data = try? Data(contentsOf: metaURL),
+                    let meta = try? JSONDecoder.isoDecoder.decode(ReviewMetadata.self, from: data)
+                else { return nil }
+                return meta
+            }
+            .sorted { $0.createdAt > $1.createdAt }
+
+        reviewsByRepo[repo.id] = metas
+    }
+
+    func saveReviewArtifacts(
+        metadata: ReviewMetadata,
+        prompt: String,
+        rawOutput: String,
+        parsed: ParsedReview?,
+        diff: String
+    ) throws {
+        let dir = reviewDirectory(for: metadata.repoSlug, reviewID: metadata.id)
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+
+        try JSONEncoder.isoEncoder.encode(metadata)
+            .write(to: dir.appendingPathComponent("review.json"), options: .atomic)
+        try Data(prompt.utf8)
+            .write(to: dir.appendingPathComponent("prompt.md"), options: .atomic)
+        try Data(rawOutput.utf8)
+            .write(to: dir.appendingPathComponent("raw_output.md"), options: .atomic)
+        try Data(diff.utf8)
+            .write(to: dir.appendingPathComponent("diff.patch"), options: .atomic)
+        if let parsed {
+            try JSONEncoder.isoEncoder.encode(parsed)
+                .write(to: dir.appendingPathComponent("parsed.json"), options: .atomic)
+        }
+    }
+
+    func loadParsedReview(for metadata: ReviewMetadata) -> ParsedReview? {
+        let dir = reviewDirectory(for: metadata.repoSlug, reviewID: metadata.id)
+        guard
+            let data = try? Data(contentsOf: dir.appendingPathComponent("parsed.json")),
+            let parsed = try? JSONDecoder.isoDecoder.decode(ParsedReview.self, from: data)
+        else { return nil }
+        return parsed
+    }
+
+    func loadDiff(for metadata: ReviewMetadata) -> String? {
+        let dir = reviewDirectory(for: metadata.repoSlug, reviewID: metadata.id)
+        return try? String(contentsOf: dir.appendingPathComponent("diff.patch"), encoding: .utf8)
+    }
+}
+
+// MARK: - Helpers
+
+extension Repository {
+    var slug: String {
+        name.lowercased()
+            .components(separatedBy: .alphanumerics.inverted)
+            .filter { !$0.isEmpty }
+            .joined(separator: "-")
+    }
+}
+
+extension ReviewMetadata {
+    var repoSlug: String {
+        repositoryName.lowercased()
+            .components(separatedBy: .alphanumerics.inverted)
+            .filter { !$0.isEmpty }
+            .joined(separator: "-")
+    }
+}
+
+// MARK: - JSON codec helpers
+
+extension JSONEncoder {
+    static let isoEncoder: JSONEncoder = {
+        let e = JSONEncoder()
+        e.dateEncodingStrategy = .iso8601
+        e.outputFormatting = [.prettyPrinted, .sortedKeys]
+        return e
+    }()
+}
+
+extension JSONDecoder {
+    static let isoDecoder: JSONDecoder = {
+        let d = JSONDecoder()
+        d.dateDecodingStrategy = .iso8601
+        return d
+    }()
+}
