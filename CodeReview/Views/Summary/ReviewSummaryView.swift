@@ -317,7 +317,6 @@ private struct SummaryContent: View {
                     }
                 }
                 .padding(20)
-                .frame(maxWidth: 900, alignment: .leading)
                 .frame(maxWidth: .infinity, alignment: .leading)
             }
         }
