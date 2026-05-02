@@ -1,11 +1,44 @@
 import Foundation
 
 extension Process {
-    /// Returns true if `command` is findable on PATH.
-    static func isInstalled(_ command: String) -> Bool {
+    static let developerToolSearchPaths: [String] = [
+        "/opt/homebrew/bin",
+        "/opt/homebrew/sbin",
+        "/usr/local/bin",
+        "/usr/local/sbin",
+        "\(NSHomeDirectory())/.local/bin",
+        "\(NSHomeDirectory())/.amp/bin",
+        "\(NSHomeDirectory())/.cargo/bin",
+        "\(NSHomeDirectory())/.bun/bin",
+        "\(NSHomeDirectory())/.asdf/shims",
+        "\(NSHomeDirectory())/.mise/shims",
+        "/usr/bin",
+        "/bin",
+        "/usr/sbin",
+        "/sbin"
+    ]
+
+    static func cliEnvironment(
+        base: [String: String] = ProcessInfo.processInfo.environment,
+        fallbackPaths: [String] = developerToolSearchPaths
+    ) -> [String: String] {
+        var environment = base
+        let existingPaths = base["PATH"]?
+            .split(separator: ":", omittingEmptySubsequences: true)
+            .map(String.init) ?? []
+        environment["PATH"] = uniquePaths(existingPaths + fallbackPaths).joined(separator: ":")
+        return environment
+    }
+
+    static func isInstalled(
+        _ command: String,
+        environment: [String: String] = ProcessInfo.processInfo.environment,
+        fallbackPaths: [String] = developerToolSearchPaths
+    ) -> Bool {
         let task = Process()
         task.executableURL = URL(fileURLWithPath: "/usr/bin/which")
         task.arguments = [command]
+        task.environment = cliEnvironment(base: environment, fallbackPaths: fallbackPaths)
         task.standardOutput = Pipe()
         task.standardError = Pipe()
         try? task.run()
@@ -13,17 +46,19 @@ extension Process {
         return task.terminationStatus == 0
     }
 
-    /// Runs `command` with `args` in `workingDirectory`, returns stdout as String.
     @discardableResult
     static func run(
         _ command: String,
         arguments: [String] = [],
         workingDirectory: URL? = nil,
-        stdin: String? = nil
+        stdin: String? = nil,
+        environment: [String: String] = ProcessInfo.processInfo.environment,
+        fallbackPaths: [String] = developerToolSearchPaths
     ) throws -> String {
         let task = Process()
         task.executableURL = URL(fileURLWithPath: command)
         task.arguments = arguments
+        task.environment = cliEnvironment(base: environment, fallbackPaths: fallbackPaths)
         if let url = workingDirectory {
             task.currentDirectoryURL = url
         }
@@ -56,6 +91,15 @@ extension Process {
             throw ShellError(command: command, status: task.terminationStatus, stderr: error)
         }
         return output
+    }
+
+    private static func uniquePaths(_ paths: [String]) -> [String] {
+        var seen = Set<String>()
+        var result: [String] = []
+        for path in paths where seen.insert(path).inserted {
+            result.append(path)
+        }
+        return result
     }
 }
 

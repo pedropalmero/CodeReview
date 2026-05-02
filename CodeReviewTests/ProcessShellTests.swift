@@ -36,4 +36,58 @@ struct ProcessShellTests {
         let output = try Process.run("/bin/echo", arguments: ["ok"])
         #expect(output.trimmingCharacters(in: .newlines) == "ok")
     }
+
+    @Test func cliEnvironment_preservesExistingPathAndAppendsFallbacks() {
+        let environment = Process.cliEnvironment(
+            base: ["PATH": "/existing/bin:/usr/bin"],
+            fallbackPaths: ["/fallback/bin", "/usr/bin"]
+        )
+
+        #expect(environment["PATH"] == "/existing/bin:/usr/bin:/fallback/bin")
+    }
+
+    @Test func cliEnvironment_usesFallbacksWhenPathIsMissing() {
+        let environment = Process.cliEnvironment(
+            base: ["HOME": "/Users/example"],
+            fallbackPaths: ["/fallback/bin", "/usr/bin"]
+        )
+
+        #expect(environment["PATH"] == "/fallback/bin:/usr/bin")
+        #expect(environment["HOME"] == "/Users/example")
+    }
+
+    @Test func isInstalled_findsExecutableInFallbackPath() throws {
+        let tmp = TempDirectory()
+        let executable = try makeExecutable(named: "fake-installed-tool", in: tmp.url)
+
+        #expect(
+            Process.isInstalled(
+                executable.lastPathComponent,
+                environment: ["PATH": "/usr/bin:/bin"],
+                fallbackPaths: [tmp.url.path]
+            )
+        )
+    }
+
+    @Test func runWithEnv_findsExecutableInFallbackPath() throws {
+        let tmp = TempDirectory()
+        let executable = try makeExecutable(named: "fake-runnable-tool", in: tmp.url, output: "from fallback")
+
+        let output = try Process.run(
+            "/usr/bin/env",
+            arguments: [executable.lastPathComponent],
+            environment: ["PATH": "/usr/bin:/bin"],
+            fallbackPaths: [tmp.url.path]
+        )
+
+        #expect(output == "from fallback")
+    }
+
+    private func makeExecutable(named name: String, in directory: URL, output: String = "") throws -> URL {
+        let executable = directory.appendingPathComponent(name)
+        let script = "#!/bin/sh\nprintf '\(output)'\n"
+        try script.write(to: executable, atomically: true, encoding: .utf8)
+        try FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: executable.path)
+        return executable
+    }
 }
