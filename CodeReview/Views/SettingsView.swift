@@ -58,11 +58,11 @@ struct EditorSettingsTab: View {
     }
 
     private let editors: [EditorOption] = [
-        .init(id: "zed",    label: "Zed",     command: "zed"),
-        .init(id: "code",   label: "VS Code", command: "code"),
-        .init(id: "cursor", label: "Cursor",  command: "cursor"),
-        .init(id: "xed",    label: "Xcode",   command: "xed"),
-        .init(id: "custom", label: "Custom",  command: ""),
+        .init(id: "zed", label: "Zed", command: "zed"),
+        .init(id: "code", label: "VS Code", command: "code"),
+        .init(id: "cursor", label: "Cursor", command: "cursor"),
+        .init(id: "xed", label: "Xcode", command: "xed"),
+        .init(id: "custom", label: "Custom", command: "")
     ]
 
     var body: some View {
@@ -77,8 +77,11 @@ struct EditorSettingsTab: View {
                                 Image(systemName: "wrench")
                                     .foregroundStyle(Color.secondary)
                             } else {
-                                Image(systemName: Process.isInstalled(editor.command) ? "checkmark.circle.fill" : "xmark.circle")
-                                    .foregroundStyle(Process.isInstalled(editor.command) ? Color.green : Color.secondary)
+                                Image(
+                                    systemName: Process.isInstalled(editor.command)
+                                        ? "checkmark.circle.fill" : "xmark.circle"
+                                )
+                                .foregroundStyle(Process.isInstalled(editor.command) ? Color.green : Color.secondary)
                             }
                         }
                         Spacer()

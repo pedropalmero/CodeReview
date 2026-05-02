@@ -1,5 +1,5 @@
-import SwiftUI
 import AppKit
+import SwiftUI
 
 struct SidebarView: View {
     @Environment(AppState.self) private var appState
@@ -76,7 +76,9 @@ struct RepositoryHeader: View {
                 .font(.headline)
             Spacer()
             Menu {
-                Button { onNewReview() } label: {
+                Button {
+                    onNewReview()
+                } label: {
                     Label("New Review", systemImage: "plus")
                 }
                 Divider()
@@ -231,8 +233,8 @@ struct AddRepositorySheet: View {
 extension ReviewMetadata {
     var scopeDescription: String {
         switch scope {
-        case let .branch(head, base): return "\(head) → \(base)"
-        case let .githubPR(_, number, repo): return "\(repo) #\(number)"
+        case .branch(let head, let base): return "\(head) → \(base)"
+        case .githubPR(_, let number, let repo): return "\(repo) #\(number)"
         }
     }
 }

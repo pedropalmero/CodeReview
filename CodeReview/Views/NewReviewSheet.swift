@@ -46,7 +46,9 @@ struct NewReviewSheet: View {
                     .foregroundStyle(.secondary)
             }
             Spacer()
-            Button { dismiss() } label: {
+            Button {
+                dismiss()
+            } label: {
                 Image(systemName: "xmark.circle.fill")
                     .font(.title2)
                     .foregroundStyle(.secondary)
@@ -106,9 +108,12 @@ struct NewReviewSheet: View {
                         }
 
                         if !headBranch.isEmpty && !baseBranch.isEmpty && headBranch == baseBranch {
-                            Label("Head and base branch are the same — the diff will be empty.", systemImage: "exclamationmark.triangle")
-                                .font(.caption)
-                                .foregroundStyle(.orange)
+                            Label(
+                                "Head and base branch are the same — the diff will be empty.",
+                                systemImage: "exclamationmark.triangle"
+                            )
+                            .font(.caption)
+                            .foregroundStyle(.orange)
                         }
                     }
 
@@ -274,7 +279,9 @@ private struct ToolToggle: View {
             .background(isSelected ? Color.accentColor.opacity(0.15) : Color(nsColor: .controlBackgroundColor))
             .overlay(
                 RoundedRectangle(cornerRadius: 6)
-                    .stroke(isSelected ? Color.accentColor : Color(nsColor: .separatorColor), lineWidth: isSelected ? 1.5 : 1)
+                    .stroke(
+                        isSelected ? Color.accentColor : Color(nsColor: .separatorColor),
+                        lineWidth: isSelected ? 1.5 : 1)
             )
             .clipShape(RoundedRectangle(cornerRadius: 6))
         }

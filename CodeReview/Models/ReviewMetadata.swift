@@ -13,9 +13,9 @@ struct ReviewMetadata: Codable, Identifiable, Hashable, Sendable {
     static func makeID() -> String {
         let formatter = DateFormatter()
         formatter.dateFormat = "yyyyMMdd-HHmmss"
-        let ts = formatter.string(from: Date())
+        let timestamp = formatter.string(from: Date())
         let suffix = String(UUID().uuidString.prefix(6)).lowercased()
-        return "review-\(ts)-\(suffix)"
+        return "review-\(timestamp)-\(suffix)"
     }
 }
 

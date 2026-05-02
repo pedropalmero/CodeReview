@@ -6,7 +6,7 @@ struct MainView: View {
 
     var body: some View {
         if let reviewID = appState.selectedReviewID,
-           let (meta, repo) = findReview(id: reviewID) {
+            let (meta, repo) = findReview(id: reviewID) {
             ReviewDetailView(meta: meta, repo: repo)
         } else {
             EmptyStateView()
@@ -49,6 +49,7 @@ struct EmptyStateView: View {
 struct ReviewDetailView: View {
     let meta: ReviewMetadata
     let repo: Repository
+    @Environment(ReviewStore.self) private var store
 
     var body: some View {
         TabView {
@@ -80,7 +81,8 @@ struct ReviewDetailView: View {
     }
 
     private func openInFinder() {
-        // TODO: Phase 7 — open review directory in Finder
+        let dir = store.reviewDirectory(for: repo.slug, reviewID: meta.id)
+        NSWorkspace.shared.activateFileViewerSelecting([dir])
     }
 }
 

@@ -9,11 +9,17 @@ struct GitBranch: Identifiable, Hashable, Sendable {
 }
 
 struct GitCommit: Identifiable, Sendable {
-    var id: String      // full hash
+    var id: String  // full hash
     var shortHash: String { String(id.prefix(8)) }
     var subject: String
     var author: String
     var date: Date
+}
+
+struct ChangedFile: Sendable {
+    let path: String
+    let oldPath: String?
+    let status: DiffFile.FileStatus
 }
 
 // MARK: - GitService
@@ -51,8 +57,8 @@ struct GitService: Sendable {
         }
         // Fall back to detecting from existing local branches
         if let branches = try? await localBranches() {
-            for name in ["main", "master", "develop", "trunk"] {
-                if branches.contains(where: { $0.name == name }) { return name }
+            for name in ["main", "master", "develop", "trunk"] where branches.contains(where: { $0.name == name }) {
+                return name
             }
         }
         return "main"
@@ -67,13 +73,13 @@ struct GitService: Sendable {
         return out.components(separatedBy: "\n")
             .filter { !$0.isEmpty }
             .compactMap { line -> GitCommit? in
-                let p = line.components(separatedBy: "|||")
-                guard p.count >= 4 else { return nil }
+                let parts = line.components(separatedBy: "|||")
+                guard parts.count >= 4 else { return nil }
                 return GitCommit(
-                    id: p[0],
-                    subject: p[1],
-                    author: p[2],
-                    date: iso.date(from: p[3]) ?? Date()
+                    id: parts[0],
+                    subject: parts[1],
+                    author: parts[2],
+                    date: iso.date(from: parts[3]) ?? Date()
                 )
             }
     }
@@ -86,19 +92,19 @@ struct GitService: Sendable {
     }
 
     /// Returns file paths and their status between base and head.
-    func changedFiles(head: String, base: String) async throws -> [(path: String, oldPath: String?, status: DiffFile.FileStatus)] {
+    func changedFiles(head: String, base: String) async throws -> [ChangedFile] {
         let out = try await git("diff", "--name-status", "\(base)...\(head)")
         return out.components(separatedBy: "\n")
             .filter { !$0.isEmpty }
-            .compactMap { line -> (String, String?, DiffFile.FileStatus)? in
+            .compactMap { line -> ChangedFile? in
                 let parts = line.components(separatedBy: "\t")
                 guard parts.count >= 2 else { return nil }
                 let code = parts[0].prefix(1)
                 switch code {
-                case "A": return (parts[1], nil, .added)
-                case "D": return (parts[1], nil, .deleted)
-                case "M": return (parts[1], nil, .modified)
-                case "R" where parts.count >= 3: return (parts[2], parts[1], .renamed)
+                case "A": return ChangedFile(path: parts[1], oldPath: nil, status: .added)
+                case "D": return ChangedFile(path: parts[1], oldPath: nil, status: .deleted)
+                case "M": return ChangedFile(path: parts[1], oldPath: nil, status: .modified)
+                case "R" where parts.count >= 3: return ChangedFile(path: parts[2], oldPath: parts[1], status: .renamed)
                 default: return nil
                 }
             }

@@ -23,8 +23,8 @@ extension Process {
         let task = Process()
         task.executableURL = URL(fileURLWithPath: command)
         task.arguments = arguments
-        if let wd = workingDirectory {
-            task.currentDirectoryURL = wd
+        if let url = workingDirectory {
+            task.currentDirectoryURL = url
         }
         let outPipe = Pipe()
         let errPipe = Pipe()

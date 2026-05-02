@@ -72,20 +72,24 @@ final class ReviewStore {
     }
 
     func loadReviewsMetadata(for repo: Repository) {
-        let repoDir = dataRoot
+        let repoDir =
+            dataRoot
             .appendingPathComponent("reviews")
             .appendingPathComponent(repo.slug)
 
-        guard let entries = try? FileManager.default.contentsOfDirectory(
-            at: repoDir,
-            includingPropertiesForKeys: [.isDirectoryKey],
-            options: .skipsHiddenFiles
-        ) else {
+        guard
+            let entries = try? FileManager.default.contentsOfDirectory(
+                at: repoDir,
+                includingPropertiesForKeys: [.isDirectoryKey],
+                options: .skipsHiddenFiles
+            )
+        else {
             reviewsByRepo[repo.id] = []
             return
         }
 
-        let metas: [ReviewMetadata] = entries
+        let metas: [ReviewMetadata] =
+            entries
             .filter { (try? $0.resourceValues(forKeys: [.isDirectoryKey]).isDirectory) == true }
             .compactMap { dir in
                 let metaURL = dir.appendingPathComponent("review.json")
@@ -129,7 +133,7 @@ final class ReviewStore {
             .write(to: dir.appendingPathComponent("review.json"), options: .atomic)
 
         if var reviews = reviewsByRepo[repo.id],
-           let idx = reviews.firstIndex(where: { $0.id == metadata.id }) {
+            let idx = reviews.firstIndex(where: { $0.id == metadata.id }) {
             reviews[idx] = metadata
             reviewsByRepo[repo.id] = reviews
         }
@@ -198,17 +202,17 @@ extension ReviewMetadata {
 
 extension JSONEncoder {
     static let isoEncoder: JSONEncoder = {
-        let e = JSONEncoder()
-        e.dateEncodingStrategy = .iso8601
-        e.outputFormatting = [.prettyPrinted, .sortedKeys]
-        return e
+        let encoder = JSONEncoder()
+        encoder.dateEncodingStrategy = .iso8601
+        encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
+        return encoder
     }()
 }
 
 extension JSONDecoder {
     static let isoDecoder: JSONDecoder = {
-        let d = JSONDecoder()
-        d.dateDecodingStrategy = .iso8601
-        return d
+        let decoder = JSONDecoder()
+        decoder.dateDecodingStrategy = .iso8601
+        return decoder
     }()
 }

@@ -15,7 +15,7 @@ struct CodeReviewApp: App {
         .windowToolbarStyle(.unified)
         .defaultSize(width: 1200, height: 720)
         .commands {
-            CommandGroup(replacing: .newItem) { }
+            CommandGroup(replacing: .newItem) {}
         }
 
         Settings {
