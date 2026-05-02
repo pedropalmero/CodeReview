@@ -1,6 +1,7 @@
-@testable import CodeReview
 import Foundation
 import Testing
+
+@testable import CodeReview
 
 @Suite("Process+Shell stdin support")
 struct ProcessShellTests {

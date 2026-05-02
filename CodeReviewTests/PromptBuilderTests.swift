@@ -1,6 +1,7 @@
-@testable import CodeReview
 import Foundation
 import Testing
+
+@testable import CodeReview
 
 @Suite("PromptBuilder")
 struct PromptBuilderTests {

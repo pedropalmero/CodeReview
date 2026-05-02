@@ -1,6 +1,7 @@
-@testable import CodeReview
 import Foundation
 import Testing
+
+@testable import CodeReview
 
 @Suite("FileFocusRouter") @MainActor
 struct FileFocusRouterTests {
@@ -39,6 +40,34 @@ struct FileFocusRouterTests {
         state.selectedTab = .code
         #expect(state.pendingFileFocus?.path == "src/config.ts")
         #expect(state.pendingFileFocus?.line == nil)
+    }
+
+    @Test func consumingPendingFocusClearsIt() {
+        let state = AppState()
+        let ref = FileRef(path: "src/auth/middleware.ts", line: 42)
+        state.pendingFileFocus = ref
+        state.selectedTab = .code
+        // simulate Code tab consuming the focus
+        let consumed = state.pendingFileFocus
+        state.pendingFileFocus = nil
+        #expect(consumed?.path == "src/auth/middleware.ts")
+        #expect(state.pendingFileFocus == nil)
+        // tab stays on code after consumption
+        #expect(state.selectedTab == .code)
+    }
+
+    @Test func fileRefEquality() {
+        let id = UUID()
+        let ref1 = FileRef(id: id, path: "src/auth.ts", line: 10)
+        let ref2 = FileRef(id: id, path: "src/auth.ts", line: 10)
+        #expect(ref1 == ref2)
+    }
+
+    @Test func fileRefInequalityOnPath() {
+        let id = UUID()
+        let ref1 = FileRef(id: id, path: "src/auth.ts", line: 10)
+        let ref2 = FileRef(id: id, path: "src/other.ts", line: 10)
+        #expect(ref1 != ref2)
     }
 
     @Test func tabResetsToSummaryOnReviewChange() {

@@ -1,6 +1,7 @@
-@testable import CodeReview
 import Foundation
 import Testing
+
+@testable import CodeReview
 
 // MARK: - Test adapters
 
@@ -16,17 +17,17 @@ private struct MockAdapter: AIToolAdapter {
 }
 
 private let goodOutput = """
-### Summary
-Looks good overall.
+    ### Summary
+    Looks good overall.
 
-### Strengths
-- Clean code
+    ### Strengths
+    - Clean code
 
-### Issues
+    ### Issues
 
-### Recommendations
-- Keep it up
-"""
+    ### Recommendations
+    - Keep it up
+    """
 
 // MARK: - Suite
 

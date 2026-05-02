@@ -55,14 +55,17 @@ struct ReviewDetailView: View {
     var body: some View {
         @Bindable var appState = appState
         TabView(selection: $appState.selectedTab) {
-            ReviewSummaryView(meta: meta, repo: repo, onSelectFile: { ref in
-                appState.pendingFileFocus = ref
-                appState.selectedTab = .code
-            })
+            ReviewSummaryView(
+                meta: meta, repo: repo,
+                onSelectFile: { ref in
+                    appState.pendingFileFocus = ref
+                    appState.selectedTab = .code
+                }
+            )
             .tabItem { Label("Summary", systemImage: "doc.text.magnifyingglass") }
             .tag(ReviewTab.summary)
 
-            CodePlaceholder(meta: meta)
+            CodeDiffView(meta: meta, repo: repo)
                 .tabItem { Label("Code", systemImage: "chevron.left.forwardslash.chevron.right") }
                 .tag(ReviewTab.code)
         }
@@ -95,21 +98,5 @@ struct ReviewDetailView: View {
     private func openInFinder() {
         let dir = store.reviewDirectory(for: repo.slug, reviewID: meta.id)
         NSWorkspace.shared.activateFileViewerSelecting([dir])
-    }
-}
-
-struct CodePlaceholder: View {
-    let meta: ReviewMetadata
-
-    var body: some View {
-        VStack(spacing: 12) {
-            Image(systemName: "square.split.2x1")
-                .font(.system(size: 48))
-                .foregroundStyle(.secondary)
-            Text("Side-by-side diff viewer — Phase 6")
-                .font(.title3)
-                .foregroundStyle(.secondary)
-        }
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 }

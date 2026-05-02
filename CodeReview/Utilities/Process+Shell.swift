@@ -23,7 +23,8 @@ extension Process {
         fallbackPaths: [String] = developerToolSearchPaths
     ) -> [String: String] {
         var environment = base
-        let existingPaths = base["PATH"]?
+        let existingPaths =
+            base["PATH"]?
             .split(separator: ":", omittingEmptySubsequences: true)
             .map(String.init) ?? []
         environment["PATH"] = uniquePaths(existingPaths + fallbackPaths).joined(separator: ":")

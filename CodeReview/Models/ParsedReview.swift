@@ -52,7 +52,7 @@ enum IssueSeverity: String, Codable, CaseIterable, Sendable {
     }
 }
 
-struct FileRef: Codable, Identifiable, Sendable {
+struct FileRef: Codable, Identifiable, Equatable, Hashable, Sendable {
     let id: UUID
     var path: String
     var line: Int?

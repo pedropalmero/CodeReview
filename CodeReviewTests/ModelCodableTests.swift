@@ -48,8 +48,8 @@ struct ModelCodableTests {
         )
         let data = try JSONEncoder.isoEncoder.encode(meta)
         let decoded = try JSONDecoder.isoDecoder.decode(ReviewMetadata.self, from: data)
-        // swiftlint:disable:next line_length
-        let expectedScope = ReviewScope.githubPR(url: "https://github.com/owner/repo/pull/42", number: 42, repo: "owner/repo")
+        let expectedScope = ReviewScope.githubPR(
+            url: "https://github.com/owner/repo/pull/42", number: 42, repo: "owner/repo")
         #expect(decoded.scope == expectedScope)
     }
 

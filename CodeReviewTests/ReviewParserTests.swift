@@ -1,6 +1,7 @@
-@testable import CodeReview
 import Foundation
 import Testing
+
+@testable import CodeReview
 
 @Suite("ReviewParser")
 struct ReviewParserTests {
@@ -24,19 +25,19 @@ struct ReviewParserTests {
 
     @Test func parsesIssueWithFileNoLine() {
         let raw = """
-        ### Summary
-        A test.
+            ### Summary
+            A test.
 
-        ### Issues
+            ### Issues
 
-        #### Issue 1: No line number
-        **File**: src/config.ts
-        **Severity**: low
-        No line specified.
+            #### Issue 1: No line number
+            **File**: src/config.ts
+            **Severity**: low
+            No line specified.
 
-        ### Recommendations
-        - Fix it
-        """
+            ### Recommendations
+            - Fix it
+            """
         let parsed = ReviewParser.parse(raw)
         #expect(parsed.issues.first?.file == "src/config.ts")
         #expect(parsed.issues.first?.line == nil)

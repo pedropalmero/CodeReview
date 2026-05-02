@@ -34,10 +34,11 @@ struct GitServiceTests {
 
     @Test func currentBranchPassesExpectedArgs() async throws {
         let log = CallLog()
-        let service = GitService(runner: stubRunner { args in
-            await log.record(args)
-            return "main\n"
-        })
+        let service = GitService(
+            runner: stubRunner { args in
+                await log.record(args)
+                return "main\n"
+            })
         _ = try await service.currentBranch()
         let calls = await log.calls
         #expect(calls.first == ["rev-parse", "--abbrev-ref", "HEAD"])
@@ -68,28 +69,31 @@ struct GitServiceTests {
 
     @Test func defaultRemoteBranchFallsBackToMainWhenSymbolicRefFails() async throws {
         let branchOutput = "main|||\nfeature|||*\n"
-        let service = GitService(runner: stubRunner { args in
-            if args.first == "symbolic-ref" { throw ShellError(command: "git", status: 128, stderr: "") }
-            return branchOutput
-        })
+        let service = GitService(
+            runner: stubRunner { args in
+                if args.first == "symbolic-ref" { throw ShellError(command: "git", status: 128, stderr: "") }
+                return branchOutput
+            })
         let branch = await service.defaultRemoteBranch()
         #expect(branch == "main")
     }
 
     @Test func defaultRemoteBranchPicksFirstAvailableCandidate() async throws {
         let branchOutput = "master|||\nfeature|||*\n"
-        let service = GitService(runner: stubRunner { args in
-            if args.first == "symbolic-ref" { throw ShellError(command: "git", status: 128, stderr: "") }
-            return branchOutput
-        })
+        let service = GitService(
+            runner: stubRunner { args in
+                if args.first == "symbolic-ref" { throw ShellError(command: "git", status: 128, stderr: "") }
+                return branchOutput
+            })
         let branch = await service.defaultRemoteBranch()
         #expect(branch == "master")
     }
 
     @Test func defaultRemoteBranchReturnsLiteralMainAsLastResort() async throws {
-        let service = GitService(runner: stubRunner { _ in
-            throw ShellError(command: "git", status: 128, stderr: "")
-        })
+        let service = GitService(
+            runner: stubRunner { _ in
+                throw ShellError(command: "git", status: 128, stderr: "")
+            })
         let branch = await service.defaultRemoteBranch()
         #expect(branch == "main")
     }
@@ -129,18 +133,19 @@ struct GitServiceTests {
 
     @Test func diffPassesThreeDotRange() async throws {
         let log = CallLog()
-        let service = GitService(runner: stubRunner { args in
-            await log.record(args)
-            return ""
-        })
+        let service = GitService(
+            runner: stubRunner { args in
+                await log.record(args)
+                return ""
+            })
         _ = try await service.diff(head: "feature", base: "main")
         let calls = await log.calls
         #expect(calls.first?.contains("main...feature") == true)
     }
 
     @Test func changedFilesParsesAddedModifiedDeletedRenamed() async throws {
-        // swiftlint:disable:next line_length
-        let output = "A\tSources/New.swift\nM\tSources/Old.swift\nD\tSources/Gone.swift\nR100\tSources/Before.swift\tSources/After.swift\n"
+        let output = "A\tSources/New.swift\nM\tSources/Old.swift\n"
+            + "D\tSources/Gone.swift\nR100\tSources/Before.swift\tSources/After.swift\n"
         let service = GitService(runner: stubRunner(response: output))
         let files = try await service.changedFiles(head: "feature", base: "main")
         #expect(files.count == 4)
