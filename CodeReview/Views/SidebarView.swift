@@ -47,10 +47,14 @@ struct SidebarView: View {
 
     @ViewBuilder
     private func repoSection(for repo: Repository) -> some View {
-        let reviews = store.reviewsByRepo[repo.id] ?? []
-        ForEach(reviews) { meta in
-            ReviewRow(meta: meta)
-                .tag(meta.id)
+        let groups = SidebarReviewGrouper.group(store.reviewsByRepo[repo.id] ?? [])
+        ForEach(groups) { group in
+            if group.reviews.count == 1, let only = group.reviews.first {
+                ReviewRow(meta: only)
+                    .tag(only.id)
+            } else {
+                ScopeDisclosure(group: group)
+            }
         }
         Button {
             repoForNewReview = repo
@@ -148,6 +152,76 @@ struct StatusBadge: View {
             .background(status.color.opacity(0.15))
             .foregroundStyle(status.color)
             .clipShape(Capsule())
+    }
+}
+
+// MARK: - Review grouping
+
+struct ReviewGroup: Identifiable {
+    let scope: ReviewScope
+    let reviews: [ReviewMetadata]
+
+    var id: ReviewScope { scope }
+    var newestDate: Date { reviews.first?.createdAt ?? .distantPast }
+
+    var scopeDescription: String {
+        switch scope {
+        case .branch(let head, let base): return "\(head) → \(base)"
+        case .githubPR(_, let number, let repo): return "\(repo) #\(number)"
+        }
+    }
+}
+
+enum SidebarReviewGrouper {
+    static func group(_ reviews: [ReviewMetadata]) -> [ReviewGroup] {
+        var order: [ReviewScope] = []
+        var bucket: [ReviewScope: [ReviewMetadata]] = [:]
+        for review in reviews {
+            if bucket[review.scope] == nil { order.append(review.scope) }
+            bucket[review.scope, default: []].append(review)
+        }
+        return order.map { ReviewGroup(scope: $0, reviews: bucket[$0] ?? []) }
+    }
+}
+
+private struct ScopeDisclosure: View {
+    let group: ReviewGroup
+    @State private var isExpanded = true
+
+    var body: some View {
+        DisclosureGroup(isExpanded: $isExpanded) {
+            ForEach(group.reviews) { meta in
+                ReviewRow(meta: meta)
+                    .tag(meta.id)
+            }
+        } label: {
+            ScopeGroupHeader(group: group)
+        }
+    }
+}
+
+private struct ScopeGroupHeader: View {
+    let group: ReviewGroup
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 3) {
+            HStack(spacing: 6) {
+                Text(group.scopeDescription)
+                    .font(.subheadline.weight(.medium))
+                    .lineLimit(1)
+                Spacer(minLength: 4)
+                Text("\(group.reviews.count)")
+                    .font(.caption.bold())
+                    .padding(.horizontal, 6)
+                    .padding(.vertical, 2)
+                    .background(Color.secondary.opacity(0.15))
+                    .clipShape(Capsule())
+            }
+            Text(group.newestDate, style: .relative)
+                .font(.caption)
+                .foregroundStyle(.secondary)
+        }
+        .padding(.vertical, 2)
     }
 }
 

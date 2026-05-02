@@ -128,6 +128,41 @@ final class ReviewStore {
         }
     }
 
+    /// Creates multiple pending reviews sharing a single diff snapshot.
+    func createPendingReviews(for repo: Repository, metadatas: [ReviewMetadata], diff: String) throws {
+        guard !metadatas.isEmpty else { return }
+        let diffData = Data(diff.utf8)
+
+        var written: [ReviewMetadata] = []
+        var caughtError: Error?
+        for meta in metadatas {
+            let dir = reviewDirectory(for: repo.slug, reviewID: meta.id)
+            do {
+                try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+                try JSONEncoder.isoEncoder.encode(meta)
+                    .write(to: dir.appendingPathComponent("review.json"), options: .atomic)
+                try diffData.write(to: dir.appendingPathComponent("diff.patch"), options: .atomic)
+                written.append(meta)
+            } catch {
+                caughtError = error
+                break
+            }
+        }
+
+        if !written.isEmpty {
+            var reviews = reviewsByRepo[repo.id] ?? []
+            for meta in written.reversed() { reviews.insert(meta, at: 0) }
+            reviewsByRepo[repo.id] = reviews
+
+            if let idx = repositories.firstIndex(where: { $0.id == repo.id }) {
+                repositories[idx].lastReviewDate = written.map(\.createdAt).max()
+                saveRepositories()
+            }
+        }
+
+        if let err = caughtError { throw err }
+    }
+
     /// Updates metadata on disk and in memory (e.g. status change after AI run).
     func updateReviewMetadata(_ metadata: ReviewMetadata, for repo: Repository) throws {
         let dir = reviewDirectory(for: repo.slug, reviewID: metadata.id)

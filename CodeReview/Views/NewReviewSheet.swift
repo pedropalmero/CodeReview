@@ -10,7 +10,7 @@ struct NewReviewSheet: View {
     @State private var branches: [GitBranch] = []
     @State private var headBranch = ""
     @State private var baseBranch = ""
-    @State private var selectedTool = ""
+    @State private var selectedTools: Set<String> = []
     @State private var isLoadingBranches = true
     @State private var isCreating = false
     @State private var loadError: String?
@@ -18,9 +18,23 @@ struct NewReviewSheet: View {
 
     private var tools: [String] { ToolRegistry.tools.map(\.id) }
 
-    private var existingReviewCount: Int {
-        guard !headBranch.isEmpty, !baseBranch.isEmpty else { return 0 }
-        return store.reviews(for: repo, matching: .branch(head: headBranch, base: baseBranch)).count
+    private var existingReviewCountsByTool: [String: Int] {
+        guard !headBranch.isEmpty, !baseBranch.isEmpty else { return [:] }
+        let scope = ReviewScope.branch(head: headBranch, base: baseBranch)
+        return Dictionary(grouping: store.reviews(for: repo, matching: scope), by: \.aiTool)
+            .mapValues(\.count)
+    }
+
+    private var existingReviewsSummary: String {
+        if selectedTools.isEmpty {
+            let total = existingReviewCountsByTool.values.reduce(0, +)
+            guard total > 0 else { return "" }
+            return "\(total) existing review\(total == 1 ? "" : "s") for these branches."
+        }
+        let conflicts = tools.filter { selectedTools.contains($0) && (existingReviewCountsByTool[$0] ?? 0) > 0 }
+        guard !conflicts.isEmpty else { return "" }
+        let parts = conflicts.map { "\($0.capitalized) (\(existingReviewCountsByTool[$0, default: 0]))" }
+        return "You already have reviews for these branches: \(parts.joined(separator: ", "))."
     }
 
     var body: some View {
@@ -121,15 +135,10 @@ struct NewReviewSheet: View {
                             .foregroundStyle(.orange)
                         }
 
-                        if existingReviewCount > 0 {
-                            Label(
-                                "\(existingReviewCount) existing "
-                                    + "review\(existingReviewCount == 1 ? "" : "s") "
-                                    + "for these branches.",
-                                systemImage: "info.circle"
-                            )
-                            .font(.caption)
-                            .foregroundStyle(.orange)
+                        if !existingReviewsSummary.isEmpty {
+                            Label(existingReviewsSummary, systemImage: "info.circle")
+                                .font(.caption)
+                                .foregroundStyle(.orange)
                         }
                     }
 
@@ -141,8 +150,12 @@ struct NewReviewSheet: View {
                             .font(.headline)
                         HStack(spacing: 8) {
                             ForEach(tools, id: \.self) { tool in
-                                ToolToggle(tool: tool, isSelected: selectedTool == tool) {
-                                    selectedTool = tool
+                                ToolToggle(tool: tool, isSelected: selectedTools.contains(tool)) {
+                                    if selectedTools.contains(tool) {
+                                        selectedTools.remove(tool)
+                                    } else {
+                                        selectedTools.insert(tool)
+                                    }
                                 }
                             }
                         }
@@ -173,15 +186,15 @@ struct NewReviewSheet: View {
                 if isCreating {
                     HStack(spacing: 6) {
                         ProgressView().scaleEffect(0.7)
-                        Text("Creating…")
+                        Text(selectedTools.count > 1 ? "Creating \(selectedTools.count)…" : "Creating…")
                     }
                 } else {
-                    Text("Create Review")
+                    Text(selectedTools.count > 1 ? "Create \(selectedTools.count) Reviews" : "Create Review")
                 }
             }
             .keyboardShortcut(.return)
             .buttonStyle(.borderedProminent)
-            .disabled(isCreating || headBranch.isEmpty || baseBranch.isEmpty || selectedTool.isEmpty)
+            .disabled(isCreating || headBranch.isEmpty || baseBranch.isEmpty || selectedTools.isEmpty)
         }
         .padding(16)
     }
@@ -199,7 +212,7 @@ struct NewReviewSheet: View {
             branches = loaded.sorted { ($0.isCurrent ? 0 : 1) < ($1.isCurrent ? 0 : 1) }
             headBranch = loaded.first(where: { $0.isCurrent })?.name ?? loaded.first?.name ?? ""
             baseBranch = loaded.contains(where: { $0.name == detected }) ? detected : (repo.defaultBaseBranch)
-            selectedTool = settings.defaultAITool
+            selectedTools = [settings.defaultAITool]
         } catch {
             loadError = "Could not read repository: \(error.localizedDescription)"
         }
@@ -212,20 +225,25 @@ struct NewReviewSheet: View {
         do {
             let service = GitService(runner: .process(repoPath: repo.path))
             let diffText = try await service.diff(head: headBranch, base: baseBranch)
-            let id = ReviewMetadata.makeID()
-            let meta = ReviewMetadata(
-                id: id,
-                repositoryName: repo.name,
-                repositoryPath: repo.path,
-                scope: .branch(head: headBranch, base: baseBranch),
-                aiTool: selectedTool,
-                status: .pending,
-                createdAt: Date(),
-                completedAt: nil
-            )
-            try store.createPendingReview(for: repo, metadata: meta, diff: diffText)
+            let now = Date()
+            let orderedTools = tools.filter { selectedTools.contains($0) }
+            let metas: [ReviewMetadata] = orderedTools.map { tool in
+                ReviewMetadata(
+                    id: ReviewMetadata.makeID(),
+                    repositoryName: repo.name,
+                    repositoryPath: repo.path,
+                    scope: .branch(head: headBranch, base: baseBranch),
+                    aiTool: tool,
+                    status: .pending,
+                    createdAt: now,
+                    completedAt: nil
+                )
+            }
+            try store.createPendingReviews(for: repo, metadatas: metas, diff: diffText)
             isCreating = false
-            onCreated(id)
+            if let firstID = metas.first?.id {
+                onCreated(firstID)
+            }
         } catch {
             createError = error.localizedDescription
             isCreating = false
