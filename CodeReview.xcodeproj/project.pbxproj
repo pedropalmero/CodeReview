@@ -17,7 +17,9 @@
 		1313E70670CA120831AE5DDC /* ReviewRunnerTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4AF2EA167BD7B6B85786963D /* ReviewRunnerTests.swift */; };
 		13999D09627CC10E4C402F20 /* AppState.swift in Sources */ = {isa = PBXBuildFile; fileRef = 340977B24E57BAAA5BC3BB24 /* AppState.swift */; };
 		14F802F690C5941386E246AF /* SettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4423F627B2D6A3D6730E2733 /* SettingsView.swift */; };
+		16459A65F5E444C8CC308561 /* ReviewMetadataHeader.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0262C1769FD14A56A2FED0AA /* ReviewMetadataHeader.swift */; };
 		1A51A8E786FEECEBD0E81E51 /* NewReviewSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1AB31657A7538161D9783C0D /* NewReviewSheet.swift */; };
+		237E30D1E391F9D746683936 /* FileFocusRouterTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 790B8EEB5786D1E9986DA9D6 /* FileFocusRouterTests.swift */; };
 		2626D8F58005D94FD15463F5 /* rename_with_edits.diff in Resources */ = {isa = PBXBuildFile; fileRef = C76A2F31757E54076DED3F5C /* rename_with_edits.diff */; };
 		26758E5D4A20D470C56D5CBF /* Fixtures.swift in Sources */ = {isa = PBXBuildFile; fileRef = B7613B70BAA091DB2D4CC8E3 /* Fixtures.swift */; };
 		26E4D6BB5EC26B947A52325D /* garbage.diff in Resources */ = {isa = PBXBuildFile; fileRef = E974623BD0C8CF6372E9AA75 /* garbage.diff */; };
@@ -26,11 +28,15 @@
 		2E9617102B773B062268A303 /* missing_severity.md in Resources */ = {isa = PBXBuildFile; fileRef = BD5B8946552E206B194F45D3 /* missing_severity.md */; };
 		3348FDEAF808325BCDA32FD4 /* RunReviewButton.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3351DAF30EB381EE74F8919C /* RunReviewButton.swift */; };
 		337BAF50F937DE6D80959090 /* PromptBuilderTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 251548FEBF6372169AC14259 /* PromptBuilderTests.swift */; };
+		3C07C19439254A6F124C3684 /* ReviewSummarySection.swift in Sources */ = {isa = PBXBuildFile; fileRef = 03BD42C4AA677EF6C6EBC4ED /* ReviewSummarySection.swift */; };
 		3D8BBF21ED00326D77450E36 /* Repository.swift in Sources */ = {isa = PBXBuildFile; fileRef = 324B6B9FA965C3F87E474A8E /* Repository.swift */; };
+		4084AB3B96FAD5D47F6863B7 /* IssueCard.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5AD9E806135BD36813D94213 /* IssueCard.swift */; };
 		4D2975813F811A2945FB2322 /* PromptBuilder.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7503BA2625D437B197C83DDB /* PromptBuilder.swift */; };
 		4D61E3B44BEC5777AF383F0C /* unstructured.md in Resources */ = {isa = PBXBuildFile; fileRef = 555BF8615304C483E7D0C1E0 /* unstructured.md */; };
 		513B8173E3DA2EFB11F8AC5D /* AIToolAdapter.swift in Sources */ = {isa = PBXBuildFile; fileRef = 68C0D4409C31CB21900D5321 /* AIToolAdapter.swift */; };
 		53F7369B7D1011D36D32B0BA /* GitRunner.swift in Sources */ = {isa = PBXBuildFile; fileRef = 08FEE8E209975781EE01F39D /* GitRunner.swift */; };
+		5BF5642412A0B2D7536EC8B3 /* ReviewSummaryView.swift in Sources */ = {isa = PBXBuildFile; fileRef = DBC9B3BEB18F2954FCE2D949 /* ReviewSummaryView.swift */; };
+		5FABDD00FAC7F1D517242B35 /* MarkdownText.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9F1804F48DEB72DAA0F51C5A /* MarkdownText.swift */; };
 		63BEB29C89E2D00310181119 /* new_file.diff in Resources */ = {isa = PBXBuildFile; fileRef = 9733C2BC3495FFF0D00BD39C /* new_file.diff */; };
 		65D8CFB157FFD449EB13E6A6 /* GitServiceTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 08437F504EE6E37648C636AC /* GitServiceTests.swift */; };
 		693621C12E71B68AB4FE3AF1 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 9FE0ACDCD74AA04BA2CA016C /* Assets.xcassets */; };
@@ -53,10 +59,12 @@
 		9EA6F4CD7B4219898CC350B0 /* ReviewStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = B91DABD67108CFBBF31344DD /* ReviewStore.swift */; };
 		A1D0C8AE4BD1333617B2F404 /* CodexAdapter.swift in Sources */ = {isa = PBXBuildFile; fileRef = F399C39513700222E709F965 /* CodexAdapter.swift */; };
 		AC42BAD1D3EA7FC1A7F6759A /* SidebarView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 31D19BC80A75017CFE815D73 /* SidebarView.swift */; };
+		AD206893149BC9C8D26E95A4 /* SeverityBadge.swift in Sources */ = {isa = PBXBuildFile; fileRef = 146D878286EC901141E1DB40 /* SeverityBadge.swift */; };
 		B46EBEAB9179CE4185D842B7 /* CodeReviewApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0ADF259BA005B5C9B5BA6749 /* CodeReviewApp.swift */; };
 		C019BFB11B647DA1C711DE85 /* no_issues.md in Resources */ = {isa = PBXBuildFile; fileRef = E7830DAB152C443FC9E8CA1C /* no_issues.md */; };
 		C048DB52CE98BE149DA54BDD /* well_formed.md in Resources */ = {isa = PBXBuildFile; fileRef = B79B5C6829FB6111889FBF7E /* well_formed.md */; };
 		C232F00EA73C6720D317DA05 /* ContentView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 539E9484020044AE0C72B3AC /* ContentView.swift */; };
+		C44E2C3D59D87A07E1072C72 /* FileLinkButton.swift in Sources */ = {isa = PBXBuildFile; fileRef = 74B295AFE7F7726FD1075993 /* FileLinkButton.swift */; };
 		C72C1A40658E4FCE46CCBBF1 /* MainView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 45B3BD538BD20ADC0EDAA831 /* MainView.swift */; };
 		CB47B93D6E24999FD9F7DA06 /* GitService.swift in Sources */ = {isa = PBXBuildFile; fileRef = E71FC829F6823D811F20C30C /* GitService.swift */; };
 		CBD048F8AC18F1ADD47A9614 /* ReviewRunner.swift in Sources */ = {isa = PBXBuildFile; fileRef = CE9DC319259F2FF46040A99A /* ReviewRunner.swift */; };
@@ -82,11 +90,14 @@
 /* End PBXContainerItemProxy section */
 
 /* Begin PBXFileReference section */
+		0262C1769FD14A56A2FED0AA /* ReviewMetadataHeader.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReviewMetadataHeader.swift; sourceTree = "<group>"; };
+		03BD42C4AA677EF6C6EBC4ED /* ReviewSummarySection.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReviewSummarySection.swift; sourceTree = "<group>"; };
 		06F3BC9C039568931A191FDA /* multi_file.diff */ = {isa = PBXFileReference; path = multi_file.diff; sourceTree = "<group>"; };
 		08310A97009502985A537D18 /* AmpAdapter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AmpAdapter.swift; sourceTree = "<group>"; };
 		08437F504EE6E37648C636AC /* GitServiceTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GitServiceTests.swift; sourceTree = "<group>"; };
 		08FEE8E209975781EE01F39D /* GitRunner.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GitRunner.swift; sourceTree = "<group>"; };
 		0ADF259BA005B5C9B5BA6749 /* CodeReviewApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CodeReviewApp.swift; sourceTree = "<group>"; };
+		146D878286EC901141E1DB40 /* SeverityBadge.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SeverityBadge.swift; sourceTree = "<group>"; };
 		1AB31657A7538161D9783C0D /* NewReviewSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NewReviewSheet.swift; sourceTree = "<group>"; };
 		251548FEBF6372169AC14259 /* PromptBuilderTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PromptBuilderTests.swift; sourceTree = "<group>"; };
 		277D418488159D1AE8834EB1 /* README.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = README.md; sourceTree = "<group>"; };
@@ -111,19 +122,23 @@
 		54FD2861AD9B9DEAC82D3FDA /* DiffFile.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DiffFile.swift; sourceTree = "<group>"; };
 		555BF8615304C483E7D0C1E0 /* unstructured.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = unstructured.md; sourceTree = "<group>"; };
 		559ECDB7BD293F2879284C90 /* path_with_spaces.diff */ = {isa = PBXFileReference; path = path_with_spaces.diff; sourceTree = "<group>"; };
+		5AD9E806135BD36813D94213 /* IssueCard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IssueCard.swift; sourceTree = "<group>"; };
 		5EE9F2F1F9D8C7BCEC1FEDC4 /* delete_file.diff */ = {isa = PBXFileReference; path = delete_file.diff; sourceTree = "<group>"; };
 		68C0D4409C31CB21900D5321 /* AIToolAdapter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AIToolAdapter.swift; sourceTree = "<group>"; };
 		6B8BC5F3537E4FD0DBFA4CC3 /* ReviewMetadata.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReviewMetadata.swift; sourceTree = "<group>"; };
 		6BA2703A5570B3AFF2B9A2AE /* ClaudeAdapter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ClaudeAdapter.swift; sourceTree = "<group>"; };
 		7391A5668D623F257CCF4658 /* TempDirectory.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TempDirectory.swift; sourceTree = "<group>"; };
+		74B295AFE7F7726FD1075993 /* FileLinkButton.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FileLinkButton.swift; sourceTree = "<group>"; };
 		7503BA2625D437B197C83DDB /* PromptBuilder.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PromptBuilder.swift; sourceTree = "<group>"; };
 		773D0ABA7591938A16FB5537 /* ReviewMetadataTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReviewMetadataTests.swift; sourceTree = "<group>"; };
 		78155D0C5BD0695241474A9E /* multi_hunk.diff */ = {isa = PBXFileReference; path = multi_hunk.diff; sourceTree = "<group>"; };
+		790B8EEB5786D1E9986DA9D6 /* FileFocusRouterTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FileFocusRouterTests.swift; sourceTree = "<group>"; };
 		8644882DF76C5B056B932218 /* no_newline_eof.diff */ = {isa = PBXFileReference; path = no_newline_eof.diff; sourceTree = "<group>"; };
 		8CCC048C18BA52F0711DF491 /* Process+Shell.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Process+Shell.swift"; sourceTree = "<group>"; };
 		9733C2BC3495FFF0D00BD39C /* new_file.diff */ = {isa = PBXFileReference; path = new_file.diff; sourceTree = "<group>"; };
 		9A556A70A44A24B875B93101 /* CodeReviewTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CodeReviewTests.swift; sourceTree = "<group>"; };
 		9CA871D88737F14AA9B252F6 /* DiffParserTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DiffParserTests.swift; sourceTree = "<group>"; };
+		9F1804F48DEB72DAA0F51C5A /* MarkdownText.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MarkdownText.swift; sourceTree = "<group>"; };
 		9FE0ACDCD74AA04BA2CA016C /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		A155BB22F1320F6DB3B66A64 /* ReviewParser.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReviewParser.swift; sourceTree = "<group>"; };
 		AC2A271C1A1AA0F3E8CF976C /* OpenCodeAdapter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OpenCodeAdapter.swift; sourceTree = "<group>"; };
@@ -141,6 +156,7 @@
 		CE9DC319259F2FF46040A99A /* ReviewRunner.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReviewRunner.swift; sourceTree = "<group>"; };
 		D43A110D5C9FA76007F99CC3 /* CodeReviewTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = CodeReviewTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		DA3769D788F4B3E725E57530 /* ReviewStoreTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReviewStoreTests.swift; sourceTree = "<group>"; };
+		DBC9B3BEB18F2954FCE2D949 /* ReviewSummaryView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReviewSummaryView.swift; sourceTree = "<group>"; };
 		E71FC829F6823D811F20C30C /* GitService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GitService.swift; sourceTree = "<group>"; };
 		E7830DAB152C443FC9E8CA1C /* no_issues.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = no_issues.md; sourceTree = "<group>"; };
 		E974623BD0C8CF6372E9AA75 /* garbage.diff */ = {isa = PBXFileReference; path = garbage.diff; sourceTree = "<group>"; };
@@ -194,6 +210,7 @@
 		6044D7E5EF7D26D1B9F95C94 /* Views */ = {
 			isa = PBXGroup;
 			children = (
+				91546FE76F0DAE61ABBFFE77 /* Summary */,
 				539E9484020044AE0C72B3AC /* ContentView.swift */,
 				45B3BD538BD20ADC0EDAA831 /* MainView.swift */,
 				1AB31657A7538161D9783C0D /* NewReviewSheet.swift */,
@@ -235,6 +252,20 @@
 				E71FC829F6823D811F20C30C /* GitService.swift */,
 			);
 			path = Git;
+			sourceTree = "<group>";
+		};
+		91546FE76F0DAE61ABBFFE77 /* Summary */ = {
+			isa = PBXGroup;
+			children = (
+				74B295AFE7F7726FD1075993 /* FileLinkButton.swift */,
+				5AD9E806135BD36813D94213 /* IssueCard.swift */,
+				9F1804F48DEB72DAA0F51C5A /* MarkdownText.swift */,
+				0262C1769FD14A56A2FED0AA /* ReviewMetadataHeader.swift */,
+				03BD42C4AA677EF6C6EBC4ED /* ReviewSummarySection.swift */,
+				DBC9B3BEB18F2954FCE2D949 /* ReviewSummaryView.swift */,
+				146D878286EC901141E1DB40 /* SeverityBadge.swift */,
+			);
+			path = Summary;
 			sourceTree = "<group>";
 		};
 		9BBC7342AE506C337C23AA73 /* Utilities */ = {
@@ -280,6 +311,7 @@
 				307144FD3033C76422C701C2 /* AIToolAdapterTests.swift */,
 				9A556A70A44A24B875B93101 /* CodeReviewTests.swift */,
 				9CA871D88737F14AA9B252F6 /* DiffParserTests.swift */,
+				790B8EEB5786D1E9986DA9D6 /* FileFocusRouterTests.swift */,
 				08437F504EE6E37648C636AC /* GitServiceTests.swift */,
 				36BE9FF95B9A940E631ACBC6 /* IssueSeverityTests.swift */,
 				4B3EA9D02B0BC760D620BF3A /* ModelCodableTests.swift */,
@@ -449,6 +481,7 @@
 				88A1735CFE1CBB9DC9581012 /* AIToolAdapterTests.swift in Sources */,
 				D2B07DE7532F2ABBF3EF6BDA /* CodeReviewTests.swift in Sources */,
 				0F00BFA08B07993C0917CA91 /* DiffParserTests.swift in Sources */,
+				237E30D1E391F9D746683936 /* FileFocusRouterTests.swift in Sources */,
 				26758E5D4A20D470C56D5CBF /* Fixtures.swift in Sources */,
 				65D8CFB157FFD449EB13E6A6 /* GitServiceTests.swift in Sources */,
 				956585476448B0504E782500 /* IssueSeverityTests.swift in Sources */,
@@ -478,9 +511,12 @@
 				C232F00EA73C6720D317DA05 /* ContentView.swift in Sources */,
 				E2504608508289A2A7A42860 /* DiffFile.swift in Sources */,
 				F27C06B62B748B0C26EC4C7B /* DiffParser.swift in Sources */,
+				C44E2C3D59D87A07E1072C72 /* FileLinkButton.swift in Sources */,
 				53F7369B7D1011D36D32B0BA /* GitRunner.swift in Sources */,
 				CB47B93D6E24999FD9F7DA06 /* GitService.swift in Sources */,
+				4084AB3B96FAD5D47F6863B7 /* IssueCard.swift in Sources */,
 				C72C1A40658E4FCE46CCBBF1 /* MainView.swift in Sources */,
+				5FABDD00FAC7F1D517242B35 /* MarkdownText.swift in Sources */,
 				1A51A8E786FEECEBD0E81E51 /* NewReviewSheet.swift in Sources */,
 				753B28CA8E9D2363750DDEC7 /* OpenCodeAdapter.swift in Sources */,
 				10A84F51F9ED0A2813602494 /* ParsedReview.swift in Sources */,
@@ -488,12 +524,16 @@
 				4D2975813F811A2945FB2322 /* PromptBuilder.swift in Sources */,
 				3D8BBF21ED00326D77450E36 /* Repository.swift in Sources */,
 				93C48D7B40C9751FDA0AFEA5 /* ReviewMetadata.swift in Sources */,
+				16459A65F5E444C8CC308561 /* ReviewMetadataHeader.swift in Sources */,
 				E41E1CF7E03DF50B92009148 /* ReviewParser.swift in Sources */,
 				CBD048F8AC18F1ADD47A9614 /* ReviewRunner.swift in Sources */,
 				9EA6F4CD7B4219898CC350B0 /* ReviewStore.swift in Sources */,
+				3C07C19439254A6F124C3684 /* ReviewSummarySection.swift in Sources */,
+				5BF5642412A0B2D7536EC8B3 /* ReviewSummaryView.swift in Sources */,
 				3348FDEAF808325BCDA32FD4 /* RunReviewButton.swift in Sources */,
 				87D65F82A494BD856B20BF6C /* SettingsManager.swift in Sources */,
 				14F802F690C5941386E246AF /* SettingsView.swift in Sources */,
+				AD206893149BC9C8D26E95A4 /* SeverityBadge.swift in Sources */,
 				AC42BAD1D3EA7FC1A7F6759A /* SidebarView.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;

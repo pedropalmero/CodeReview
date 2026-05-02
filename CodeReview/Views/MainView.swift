@@ -44,23 +44,27 @@ struct EmptyStateView: View {
     }
 }
 
-// MARK: - Review detail (tab container — phases 5 & 6 fill the tabs)
+// MARK: - Review detail (tab container)
 
 struct ReviewDetailView: View {
     let meta: ReviewMetadata
     let repo: Repository
+    @Environment(AppState.self) private var appState
     @Environment(ReviewStore.self) private var store
-    @Environment(ReviewRunner.self) private var runner
 
     var body: some View {
-        TabView {
-            SummaryPlaceholder(meta: meta)
-                .tabItem { Label("Summary", systemImage: "doc.text.magnifyingglass") }
-                .tag(0)
+        @Bindable var appState = appState
+        TabView(selection: $appState.selectedTab) {
+            ReviewSummaryView(meta: meta, repo: repo, onSelectFile: { ref in
+                appState.pendingFileFocus = ref
+                appState.selectedTab = .code
+            })
+            .tabItem { Label("Summary", systemImage: "doc.text.magnifyingglass") }
+            .tag(ReviewTab.summary)
 
             CodePlaceholder(meta: meta)
                 .tabItem { Label("Code", systemImage: "chevron.left.forwardslash.chevron.right") }
-                .tag(1)
+                .tag(ReviewTab.code)
         }
         .navigationTitle(meta.scopeDescription)
         .navigationSubtitle(subtitle(for: meta))
@@ -76,6 +80,10 @@ struct ReviewDetailView: View {
                 }
             }
         }
+        .onChange(of: meta.id) {
+            appState.selectedTab = .summary
+            appState.pendingFileFocus = nil
+        }
     }
 
     private func subtitle(for meta: ReviewMetadata) -> String {
@@ -87,28 +95,6 @@ struct ReviewDetailView: View {
     private func openInFinder() {
         let dir = store.reviewDirectory(for: repo.slug, reviewID: meta.id)
         NSWorkspace.shared.activateFileViewerSelecting([dir])
-    }
-}
-
-// MARK: - Placeholder tabs
-
-struct SummaryPlaceholder: View {
-    let meta: ReviewMetadata
-
-    var body: some View {
-        VStack(spacing: 12) {
-            Image(systemName: "doc.text.magnifyingglass")
-                .font(.system(size: 48))
-                .foregroundStyle(.secondary)
-            Text("Summary — Phase 5")
-                .font(.title3)
-                .foregroundStyle(.secondary)
-            Text("ID: \(meta.id)")
-                .font(.caption.monospaced())
-                .foregroundStyle(.tertiary)
-                .textSelection(.enabled)
-        }
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 }
 
