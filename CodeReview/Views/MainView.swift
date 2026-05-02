@@ -51,6 +51,7 @@ struct ReviewDetailView: View {
     let repo: Repository
     @Environment(AppState.self) private var appState
     @Environment(ReviewStore.self) private var store
+    @State private var codeDiffViewModel = CodeDiffViewModel()
 
     var body: some View {
         @Bindable var appState = appState
@@ -65,7 +66,7 @@ struct ReviewDetailView: View {
             .tabItem { Label("Summary", systemImage: "doc.text.magnifyingglass") }
             .tag(ReviewTab.summary)
 
-            CodeDiffView(meta: meta, repo: repo)
+            CodeDiffView(meta: meta, repo: repo, viewModel: codeDiffViewModel)
                 .tabItem { Label("Code", systemImage: "chevron.left.forwardslash.chevron.right") }
                 .tag(ReviewTab.code)
         }

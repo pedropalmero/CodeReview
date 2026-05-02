@@ -2,22 +2,29 @@ import SwiftUI
 
 struct DiffFileListView: View {
     let files: [DiffFile]
-    @Binding var selectedFileID: String?
+    let selectedFileID: String?
+    let onSelectFile: (String) -> Void
 
     var body: some View {
-        List(files, selection: $selectedFileID) { file in
-            HStack(spacing: 6) {
-                Circle()
-                    .fill(statusColor(for: file.status))
-                    .frame(width: 8, height: 8)
-                Text(file.path)
-                    .font(.system(.caption, design: .monospaced))
-                    .lineLimit(1)
-                    .truncationMode(.head)
-                Spacer(minLength: 0)
-                statsLabel(file: file)
+        List(files) { file in
+            Button {
+                onSelectFile(file.id)
+            } label: {
+                HStack(spacing: 6) {
+                    Circle()
+                        .fill(statusColor(for: file.status))
+                        .frame(width: 8, height: 8)
+                    Text(file.path)
+                        .font(.system(.caption, design: .monospaced))
+                        .lineLimit(1)
+                        .truncationMode(.head)
+                    Spacer(minLength: 0)
+                    statsLabel(file: file)
+                }
+                .contentShape(Rectangle())
             }
-            .tag(file.id)
+            .buttonStyle(.plain)
+            .listRowBackground(rowBackground(for: file))
         }
         .listStyle(.sidebar)
     }
@@ -44,5 +51,9 @@ struct DiffFileListView: View {
                     .foregroundStyle(.red)
             }
         }
+    }
+
+    private func rowBackground(for file: DiffFile) -> Color {
+        file.id == selectedFileID ? Color.accentColor.opacity(0.18) : Color.clear
     }
 }

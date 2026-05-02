@@ -3,12 +3,14 @@ import SwiftUI
 struct DiffFileHeaderView: View {
     let file: DiffFile
 
+    static let approximateHeight: CGFloat = 40
+
     var body: some View {
         HStack(spacing: 8) {
             Image(systemName: fileIcon)
                 .foregroundStyle(statusColor)
             Text(file.path)
-                .font(.system(.callout, design: .monospaced))
+                .font(.system(.body, design: .monospaced).weight(.semibold))
                 .foregroundStyle(.primary)
                 .lineLimit(1)
                 .truncationMode(.middle)
@@ -25,10 +27,17 @@ struct DiffFileHeaderView: View {
             }
         }
         .padding(.horizontal, 12)
-        .padding(.vertical, 8)
+        .padding(.vertical, 10)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(.bar)
+        .background(Color(nsColor: .controlBackgroundColor))
+        .overlay(alignment: .leading) {
+            Rectangle()
+                .fill(statusColor)
+                .frame(width: 3)
+        }
+        .overlay(alignment: .top) { Divider() }
         .overlay(alignment: .bottom) { Divider() }
+        .shadow(color: .black.opacity(0.08), radius: 1, y: 1)
     }
 
     private var fileIcon: String {

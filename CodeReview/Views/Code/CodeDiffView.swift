@@ -1,21 +1,93 @@
+import Foundation
+import Observation
 import SwiftUI
+
+typealias CodeDiffReader = @Sendable (URL) async -> String?
+
+struct CodeDiffLoadKey: Hashable, Sendable {
+    let reviewID: String
+    let status: ReviewStatus
+    let completedAt: Date?
+
+    init(metadata: ReviewMetadata) {
+        self.reviewID = metadata.id
+        self.status = metadata.status
+        self.completedAt = metadata.completedAt
+    }
+}
 
 struct AlignedFile: Identifiable, Sendable {
     let file: DiffFile
     let aligned: AlignedDiff
     let lineNumberWidth: CGFloat
+    let renderData: DiffFileRenderData
 
     var id: String { file.id }
 }
 
-enum DiffDisplayItem: Identifiable, Sendable {
-    case header(file: DiffFile)
-    case row(fileID: String, index: Int, row: AlignedRow, lineNumberWidth: CGFloat)
+@MainActor
+@Observable
+final class CodeDiffViewModel {
+    private(set) var entries: [AlignedFile] = []
+    private(set) var isLoading = false
+    var selectedFileID: String?
 
-    var id: String {
-        switch self {
-        case .header(let file): return "h-\(file.id)"
-        case .row(let fileID, let index, _, _): return "r-\(fileID)-\(index)"
+    private var loadedKey: CodeDiffLoadKey?
+    private var loadingKey: CodeDiffLoadKey?
+
+    func loadIfNeeded(
+        key: CodeDiffLoadKey,
+        diffURL: URL,
+        reader: @escaping CodeDiffReader = { url in await CodeDiffFileReader.readDiff(at: url) }
+    ) async {
+        if loadedKey == key || loadingKey == key { return }
+        loadingKey = key
+        if entries.isEmpty { isLoading = true }
+
+        let raw = await reader(diffURL) ?? ""
+        let result = await CodeDiffFileBuilder.entries(from: raw)
+
+        guard loadingKey == key else { return }
+        entries = result
+        loadedKey = key
+        loadingKey = nil
+        isLoading = false
+    }
+
+    func resetForReviewChange() {
+        entries = []
+        isLoading = false
+        selectedFileID = nil
+        loadedKey = nil
+        loadingKey = nil
+    }
+
+    func selectFile(_ fileID: String) {
+        selectedFileID = fileID
+    }
+}
+
+enum CodeDiffFileReader {
+    static func readDiff(at url: URL) async -> String? {
+        await Task.detached(priority: .userInitiated) {
+            try? String(contentsOf: url, encoding: .utf8)
+        }.value
+    }
+}
+
+enum CodeDiffFileBuilder {
+    static func entries(from raw: String) async -> [AlignedFile] {
+        await Task.detached(priority: .userInitiated) {
+            buildEntries(from: raw)
+        }.value
+    }
+
+    static func buildEntries(from raw: String) -> [AlignedFile] {
+        DiffParser.parse(raw).map { file -> AlignedFile in
+            let aligned = DiffAlignment.align(file: file)
+            let width = DiffRowMetrics.lineNumberWidth(for: aligned.rows)
+            let renderData = DiffFileRenderData.make(from: aligned, lineNumberWidth: width)
+            return AlignedFile(file: file, aligned: aligned, lineNumberWidth: width, renderData: renderData)
         }
     }
 }
@@ -23,21 +95,20 @@ enum DiffDisplayItem: Identifiable, Sendable {
 struct CodeDiffView: View {
     let meta: ReviewMetadata
     let repo: Repository
+    let viewModel: CodeDiffViewModel
 
     @Environment(AppState.self) private var appState
     @Environment(ReviewStore.self) private var store
 
-    @State private var entries: [AlignedFile] = []
-    @State private var items: [DiffDisplayItem] = []
-    @State private var isLoading = false
-    @State private var selectedFileID: String?
-    @State private var scrollTargetID: String?
+    @State private var scrollRequest: String?
+    @State private var scrollRequestNonce = UUID()
+    @State private var isScrollReaderReady = false
 
-    private var loadKey: String { "\(meta.id)-\(meta.status)" }
+    private var loadKey: CodeDiffLoadKey { CodeDiffLoadKey(metadata: meta) }
 
     var body: some View {
         Group {
-            if isLoading {
+            if viewModel.isLoading && viewModel.entries.isEmpty {
                 VStack(spacing: 16) {
                     ProgressView()
                         .controlSize(.large)
@@ -45,7 +116,7 @@ struct CodeDiffView: View {
                         .foregroundStyle(.secondary)
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
-            } else if entries.isEmpty {
+            } else if viewModel.entries.isEmpty {
                 emptyDiffState
             } else {
                 diffContent
@@ -53,11 +124,18 @@ struct CodeDiffView: View {
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(Color(nsColor: .windowBackgroundColor))
-        .task(id: loadKey) { await loadDiff() }
+        .task(id: loadKey) {
+            let url = store.reviewDirectory(for: meta.repoSlug, reviewID: meta.id)
+                .appendingPathComponent("diff.patch")
+            await viewModel.loadIfNeeded(key: loadKey, diffURL: url)
+            resolvePendingFocus()
+        }
         .onChange(of: appState.pendingFileFocus?.id) { resolvePendingFocus() }
         .onChange(of: meta.id) {
-            selectedFileID = nil
-            scrollTargetID = nil
+            viewModel.resetForReviewChange()
+            scrollRequest = nil
+            scrollRequestNonce = UUID()
+            isScrollReaderReady = false
         }
     }
 
@@ -94,81 +172,65 @@ struct CodeDiffView: View {
     private var diffContent: some View {
         HSplitView {
             DiffFileListView(
-                files: entries.map(\.file),
-                selectedFileID: $selectedFileID
+                files: viewModel.entries.map(\.file),
+                selectedFileID: viewModel.selectedFileID,
+                onSelectFile: requestScroll
             )
             .frame(minWidth: 180, idealWidth: 220, maxWidth: 320)
 
-            ScrollView(.vertical) {
-                LazyVStack(spacing: 0) {
-                    ForEach(items) { item in
-                        switch item {
-                        case .header(let file):
-                            DiffFileHeaderView(file: file)
-                                .id(file.id)
-                        case .row(_, _, let row, let width):
-                            DiffRowView(row: row, lineNumberWidth: width)
+            ScrollViewReader { proxy in
+                ScrollView(.vertical) {
+                    VStack(spacing: 0) {
+                        ForEach(viewModel.entries) { entry in
+                            VStack(spacing: 0) {
+                                DiffFileHeaderView(file: entry.file)
+                                SelectableDiffFileView(renderData: entry.renderData)
+                            }
+                            .id(entry.id)
                         }
                     }
+                    .frame(maxWidth: .infinity, alignment: .topLeading)
                 }
-                .scrollTargetLayout()
-                .frame(maxWidth: .infinity, alignment: .topLeading)
-            }
-            .scrollPosition(id: $scrollTargetID, anchor: .top)
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .onChange(of: selectedFileID) { _, id in
-                guard let id else { return }
-                let target = Self.headerItemID(for: id)
-                guard scrollTargetID != target else { return }
-                scrollTargetID = target
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .onAppear {
+                    isScrollReaderReady = true
+                    resolvePendingFocus()
+                }
+                .onDisappear {
+                    isScrollReaderReady = false
+                }
+                .task(id: scrollRequestNonce) {
+                    guard let targetID = scrollRequest else { return }
+                    await Task.yield()
+                    guard !Task.isCancelled, scrollRequest == targetID else { return }
+                    withAnimation(.easeInOut(duration: 0.2)) {
+                        proxy.scrollTo(targetID, anchor: .top)
+                    }
+                }
             }
         }
     }
 
-    private func loadDiff() async {
-        isLoading = true
-        let raw = store.loadDiff(for: meta) ?? ""
-        let result = await Task.detached(priority: .userInitiated) {
-            let files = DiffParser.parse(raw)
-            let entries = files.map { file -> AlignedFile in
-                let aligned = DiffAlignment.align(file: file)
-                let width = DiffRowMetrics.lineNumberWidth(for: aligned.rows)
-                return AlignedFile(file: file, aligned: aligned, lineNumberWidth: width)
-            }
-            let items = entries.flatMap { entry -> [DiffDisplayItem] in
-                var out: [DiffDisplayItem] = [.header(file: entry.file)]
-                out.reserveCapacity(entry.aligned.rows.count + 1)
-                for (index, row) in entry.aligned.rows.enumerated() {
-                    out.append(
-                        .row(
-                            fileID: entry.file.id,
-                            index: index,
-                            row: row,
-                            lineNumberWidth: entry.lineNumberWidth
-                        ))
-                }
-                return out
-            }
-            return (entries, items)
-        }.value
-        entries = result.0
-        items = result.1
-        isLoading = false
-        resolvePendingFocus()
+    private func requestScroll(to targetID: String) {
+        viewModel.selectFile(targetID)
+        scrollRequest = targetID
+        scrollRequestNonce = UUID()
     }
 
     private func resolvePendingFocus() {
-        guard !isLoading, let ref = appState.pendingFileFocus, !entries.isEmpty else { return }
+        guard
+            isScrollReaderReady,
+            !viewModel.isLoading,
+            let ref = appState.pendingFileFocus,
+            !viewModel.entries.isEmpty
+        else { return }
         let wanted = Self.normalizePath(ref.path)
-        guard let match = entries.first(where: { Self.normalizePath($0.file.path) == wanted }) else {
+        guard let match = viewModel.entries.first(where: { Self.normalizePath($0.file.path) == wanted }) else {
             return
         }
-        selectedFileID = match.id
-        scrollTargetID = Self.headerItemID(for: match.id)
+        requestScroll(to: match.id)
         appState.pendingFileFocus = nil
     }
-
-    static func headerItemID(for fileID: String) -> String { "h-\(fileID)" }
 
     static func normalizePath(_ raw: String) -> String {
         var path = raw.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -176,12 +238,8 @@ struct CodeDiffView: View {
             path.removeFirst()
             path.removeLast()
         }
-        if path.hasPrefix("./") {
-            path.removeFirst(2)
-        }
-        if path.hasPrefix("a/") || path.hasPrefix("b/") {
-            path.removeFirst(2)
-        }
+        if path.hasPrefix("./") { path.removeFirst(2) }
+        if path.hasPrefix("a/") || path.hasPrefix("b/") { path.removeFirst(2) }
         return path
     }
 
