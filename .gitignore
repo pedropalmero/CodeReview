@@ -60,3 +60,9 @@ fastlane/report.xml
 fastlane/Preview.html
 fastlane/screenshots/**/*.png
 fastlane/test_output
+
+# Xcode user state
+*.xcuserstate
+
+# build artifacts from scripts/run.sh
+/build/

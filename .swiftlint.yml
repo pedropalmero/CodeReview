@@ -1,0 +1,13 @@
+included:
+  - CodeReview
+  - CodeReviewTests
+
+excluded:
+  - .build
+  - scripts
+  - CodeReview.xcodeproj
+
+opt_in_rules:
+  - empty_count
+  - first_where
+  - sorted_imports
