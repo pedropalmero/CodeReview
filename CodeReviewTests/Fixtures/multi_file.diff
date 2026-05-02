@@ -1,0 +1,27 @@
+diff --git a/Sources/App/Config.swift b/Sources/App/Config.swift
+index abc1234..def5678 100644
+--- a/Sources/App/Config.swift
++++ b/Sources/App/Config.swift
+@@ -1,4 +1,4 @@
+ struct Config {
+-    static let version = "1.0"
++    static let version = "1.1"
+ }
+diff --git a/Sources/App/Feature.swift b/Sources/App/Feature.swift
+new file mode 100644
+index 0000000..a1b2c3d
+--- /dev/null
++++ b/Sources/App/Feature.swift
+@@ -0,0 +1,3 @@
++struct Feature {
++    var name: String
++}
+diff --git a/Sources/App/OldFeature.swift b/Sources/App/OldFeature.swift
+deleted file mode 100644
+index a1b2c3d..0000000
+--- a/Sources/App/OldFeature.swift
++++ /dev/null
+@@ -1,3 +0,0 @@
+-struct OldFeature {
+-    var name: String
+-}

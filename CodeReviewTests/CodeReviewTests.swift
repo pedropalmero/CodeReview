@@ -2,6 +2,4 @@ import Testing
 
 @testable import CodeReview
 
-@Test func placeholder() {
-    #expect(true)
-}
+@Test func testTargetBuilds() {}

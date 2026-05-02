@@ -1,0 +1,4 @@
+diff --git a/Sources/App/Utils.swift b/Sources/App/Utilities.swift
+similarity index 100%
+rename from Sources/App/Utils.swift
+rename to Sources/App/Utilities.swift

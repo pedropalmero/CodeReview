@@ -1,0 +1,15 @@
+diff --git a/Sources/App/main.swift b/Sources/App/main.swift
+index abc1234..def5678 100644
+--- a/Sources/App/main.swift
++++ b/Sources/App/main.swift
+@@ -1,7 +1,7 @@
+ import Foundation
+
+-func greet(_ name: String) -> String {
+-    return "Hello, \(name)!"
++func greet(_ name: String, loud: Bool = false) -> String {
++    let message = "Hello, \(name)!"
++    return loud ? message.uppercased() : message
+ }
+
+ print(greet("World"))

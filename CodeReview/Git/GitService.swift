@@ -25,7 +25,7 @@ struct ChangedFile: Sendable {
 // MARK: - GitService
 
 struct GitService: Sendable {
-    let repoPath: String
+    let runner: GitRunner
 
     // MARK: - Branch info
 
@@ -127,10 +127,6 @@ struct GitService: Sendable {
     // MARK: - Private helpers
 
     private func git(_ args: String...) async throws -> String {
-        let path = repoPath
-        let argList = args
-        return try await Task.detached(priority: .userInitiated) {
-            try Process.run("/usr/bin/git", arguments: ["-C", path] + argList)
-        }.value
+        try await runner.run(Array(args))
     }
 }

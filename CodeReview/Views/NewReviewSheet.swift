@@ -176,7 +176,7 @@ struct NewReviewSheet: View {
         isLoadingBranches = true
         loadError = nil
         do {
-            let service = GitService(repoPath: repo.path)
+            let service = GitService(runner: .process(repoPath: repo.path))
             async let branchList = service.localBranches()
             async let defaultBase = service.defaultRemoteBranch()
             let (loaded, detected) = try await (branchList, defaultBase)
@@ -194,7 +194,7 @@ struct NewReviewSheet: View {
         isCreating = true
         createError = nil
         do {
-            let service = GitService(repoPath: repo.path)
+            let service = GitService(runner: .process(repoPath: repo.path))
             let diffText = try await service.diff(head: headBranch, base: baseBranch)
             let id = ReviewMetadata.makeID()
             let meta = ReviewMetadata(

@@ -1,0 +1,20 @@
+diff --git a/Sources/App/Parser.swift b/Sources/App/Parser.swift
+index abc1234..def5678 100644
+--- a/Sources/App/Parser.swift
++++ b/Sources/App/Parser.swift
+@@ -3,7 +3,7 @@
+ import Foundation
+
+ struct Parser {
+-    var input: String
++    var input: String = ""
+
+     func parse() -> [String] {
+         input.components(separatedBy: "\n")
+@@ -20,6 +20,7 @@ struct Parser {
+     func validate() -> Bool {
+         !input.isEmpty
+     }
++
++    var isEmpty: Bool { input.isEmpty }
+ }

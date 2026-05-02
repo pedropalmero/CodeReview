@@ -1,0 +1,11 @@
+diff --git a/Sources/App/Deprecated.swift b/Sources/App/Deprecated.swift
+deleted file mode 100644
+index a1b2c3d..0000000
+--- a/Sources/App/Deprecated.swift
++++ /dev/null
+@@ -1,5 +0,0 @@
+-import Foundation
+-
+-func oldFunction() {
+-    // no longer needed
+-}

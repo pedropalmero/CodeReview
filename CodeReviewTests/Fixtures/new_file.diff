@@ -1,0 +1,14 @@
+diff --git a/Sources/App/Logger.swift b/Sources/App/Logger.swift
+new file mode 100644
+index 0000000..a1b2c3d
+--- /dev/null
++++ b/Sources/App/Logger.swift
+@@ -0,0 +1,8 @@
++import Foundation
++
++struct Logger {
++    static func log(_ message: String) {
++        print("[LOG] \(message)")
++    }
++}
++

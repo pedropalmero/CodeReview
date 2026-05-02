@@ -4,14 +4,16 @@ import Observation
 @Observable
 @MainActor
 final class SettingsManager {
+    let defaults: UserDefaults
+
     var defaultAITool: String {
-        didSet { UserDefaults.standard.set(defaultAITool, forKey: Keys.defaultAITool) }
+        didSet { defaults.set(defaultAITool, forKey: Keys.defaultAITool) }
     }
     var defaultEditor: String {
-        didSet { UserDefaults.standard.set(defaultEditor, forKey: Keys.defaultEditor) }
+        didSet { defaults.set(defaultEditor, forKey: Keys.defaultEditor) }
     }
     var customEditorCommand: String {
-        didSet { UserDefaults.standard.set(customEditorCommand, forKey: Keys.customEditorCommand) }
+        didSet { defaults.set(customEditorCommand, forKey: Keys.customEditorCommand) }
     }
 
     private enum Keys {
@@ -20,9 +22,10 @@ final class SettingsManager {
         static let customEditorCommand = "customEditorCommand"
     }
 
-    init() {
-        self.defaultAITool = UserDefaults.standard.string(forKey: Keys.defaultAITool) ?? "claude"
-        self.defaultEditor = UserDefaults.standard.string(forKey: Keys.defaultEditor) ?? "zed"
-        self.customEditorCommand = UserDefaults.standard.string(forKey: Keys.customEditorCommand) ?? ""
+    init(defaults: UserDefaults = .standard) {
+        self.defaults = defaults
+        self.defaultAITool = defaults.string(forKey: Keys.defaultAITool) ?? "claude"
+        self.defaultEditor = defaults.string(forKey: Keys.defaultEditor) ?? "zed"
+        self.customEditorCommand = defaults.string(forKey: Keys.customEditorCommand) ?? ""
     }
 }

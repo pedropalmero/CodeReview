@@ -9,9 +9,11 @@ final class ReviewStore {
 
     let dataRoot: URL
 
-    init() {
-        let home = FileManager.default.homeDirectoryForCurrentUser
-        self.dataRoot = home.appendingPathComponent(".code-review-data")
+    init(
+        dataRoot: URL = FileManager.default.homeDirectoryForCurrentUser
+            .appendingPathComponent(".code-review-data")
+    ) {
+        self.dataRoot = dataRoot
         bootstrap()
         loadRepositories()
     }

@@ -1,0 +1,7 @@
+diff --git a/Sources/App/single.swift b/Sources/App/single.swift
+index abc1234..def5678 100644
+--- a/Sources/App/single.swift
++++ b/Sources/App/single.swift
+@@ -1 +1 @@
+-let x = 0
++let x = 1

@@ -1,0 +1,13 @@
+diff --git a/Sources/App/Utils.swift b/Sources/App/Utilities.swift
+similarity index 75%
+rename from Sources/App/Utils.swift
+rename to Sources/App/Utilities.swift
+index abc1234..def5678 100644
+--- a/Sources/App/Utils.swift
++++ b/Sources/App/Utilities.swift
+@@ -1,5 +1,6 @@
+ import Foundation
+
+-func helper() -> Int { 42 }
++func helper() -> Int { 42 }
++func anotherHelper() -> String { "hello" }

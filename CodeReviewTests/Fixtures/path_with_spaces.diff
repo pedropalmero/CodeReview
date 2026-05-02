@@ -1,0 +1,9 @@
+diff --git a/Sources/My Module/My File.swift b/Sources/My Module/My File.swift
+index abc1234..def5678 100644
+--- a/Sources/My Module/My File.swift
++++ b/Sources/My Module/My File.swift
+@@ -1,3 +1,3 @@
+ struct MyType {
+-    var value = 0
++    var value = 1
+ }
