@@ -59,9 +59,19 @@ struct ReviewDetailView: View {
     @State private var codeDiffViewModel = CodeDiffViewModel()
     @State private var showDeleteConfirmation = false
     @State private var parsed: ParsedReview?
+    @State private var selectedIssueRef: IssueRef?
+    @State private var pendingCodeIssueFocus: IssueRef?
 
     private var parsedLoadKey: ParsedLoadKey {
         ParsedLoadKey(reviewID: meta.id, completedAt: meta.completedAt)
+    }
+
+    private var issueNavigationItems: [IssueNavigationItem] {
+        IssueNavigator.items(files: codeDiffViewModel.entries, issues: parsed?.issues ?? [])
+    }
+
+    private var issueNavigationIDs: [String] {
+        issueNavigationItems.map(\.id)
     }
 
     var body: some View {
@@ -78,13 +88,24 @@ struct ReviewDetailView: View {
             .tabItem { Label("Summary", systemImage: "doc.text.magnifyingglass") }
             .tag(ReviewTab.summary)
 
-            CodeDiffView(meta: meta, repo: repo, parsed: parsed, viewModel: codeDiffViewModel)
-                .tabItem { Label("Code", systemImage: "chevron.left.forwardslash.chevron.right") }
-                .tag(ReviewTab.code)
+            CodeDiffView(
+                meta: meta,
+                repo: repo,
+                parsed: parsed,
+                viewModel: codeDiffViewModel,
+                pendingIssueFocus: $pendingCodeIssueFocus
+            )
+            .tabItem { Label("Code", systemImage: "chevron.left.forwardslash.chevron.right") }
+            .tag(ReviewTab.code)
         }
         .navigationTitle(meta.scopeDescription)
         .navigationSubtitle(subtitle(for: meta))
         .toolbar {
+            if appState.selectedTab == .code {
+                ToolbarItemGroup(placement: .primaryAction) {
+                    issueNavigationToolbar
+                }
+            }
             ToolbarItem(placement: .primaryAction) {
                 RunReviewButton(meta: meta, repo: repo)
             }
@@ -107,6 +128,14 @@ struct ReviewDetailView: View {
             appState.selectedTab = .summary
             appState.pendingFileFocus = nil
             appState.pendingIssueFocus = nil
+            selectedIssueRef = nil
+            pendingCodeIssueFocus = nil
+        }
+        .onChange(of: issueNavigationIDs) {
+            guard let selectedIssueRef else { return }
+            if !issueNavigationItems.contains(where: { $0.ref == selectedIssueRef }) {
+                self.selectedIssueRef = nil
+            }
         }
         .confirmationDialog(
             "Delete Review?",
@@ -119,6 +148,44 @@ struct ReviewDetailView: View {
         }
     }
 
+    private var issueNavigationToolbar: some View {
+        HStack(spacing: 6) {
+            Button {
+                navigateToPreviousIssue()
+            } label: {
+                Image(systemName: "chevron.up")
+            }
+            .help("Previous Issue")
+            .disabled(issueNavigationItems.isEmpty)
+
+            Menu {
+                ForEach(issueNavigationItems) { item in
+                    Button {
+                        navigateToIssue(item)
+                    } label: {
+                        Label {
+                            Text(issueMenuTitle(for: item))
+                        } icon: {
+                            Image(systemName: item.ref == selectedIssueRef ? "checkmark" : "exclamationmark.triangle")
+                        }
+                    }
+                }
+            } label: {
+                Label("Issues", systemImage: "exclamationmark.triangle")
+            }
+            .help("Review Issues")
+            .disabled(issueNavigationItems.isEmpty)
+
+            Button {
+                navigateToNextIssue()
+            } label: {
+                Image(systemName: "chevron.down")
+            }
+            .help("Next Issue")
+            .disabled(issueNavigationItems.isEmpty)
+        }
+    }
+
     private func subtitle(for meta: ReviewMetadata) -> String {
         let tool = meta.aiTool.capitalized
         let date = meta.createdAt.formatted(.relative(presentation: .named))
@@ -128,6 +195,26 @@ struct ReviewDetailView: View {
     private func openInFinder() {
         let dir = store.reviewDirectory(for: repo.slug, reviewID: meta.id)
         NSWorkspace.shared.activateFileViewerSelecting([dir])
+    }
+
+    private func issueMenuTitle(for item: IssueNavigationItem) -> String {
+        "\(item.locationLabel) | \(item.issue.severity.label) | \(item.issue.title)"
+    }
+
+    private func navigateToPreviousIssue() {
+        guard let item = IssueNavigator.previousItem(in: issueNavigationItems, before: selectedIssueRef) else { return }
+        navigateToIssue(item)
+    }
+
+    private func navigateToNextIssue() {
+        guard let item = IssueNavigator.nextItem(in: issueNavigationItems, after: selectedIssueRef) else { return }
+        navigateToIssue(item)
+    }
+
+    private func navigateToIssue(_ item: IssueNavigationItem) {
+        selectedIssueRef = item.ref
+        pendingCodeIssueFocus = item.ref
+        appState.selectedTab = .code
     }
 
     private func deleteReview() {

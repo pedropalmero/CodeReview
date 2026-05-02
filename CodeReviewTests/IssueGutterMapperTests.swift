@@ -157,6 +157,124 @@ struct IssueGutterMapperTests {
         #expect(result.isEmpty || result["a.swift"]?.isEmpty != false)
     }
 
+    @Test func navigationItemsUseDiffOrderAndSkipUnmappedIssues() {
+        let firstFile = makeAlignedFile(
+            path: "b.swift",
+            rows: [
+                contextRow(oldLine: 1, newLine: 1),
+                additionRow(newLine: 2)
+            ]
+        )
+        let secondFile = makeAlignedFile(path: "a.swift", rows: [contextRow(oldLine: 1, newLine: 1)])
+        let issues = [
+            issue(file: "a.swift", line: 1, title: "Second", severity: .blocking),
+            ReviewIssue(title: "No file", severity: .high, body: "", file: nil, line: 1),
+            issue(file: "b.swift", line: 2, title: "First", severity: .low),
+            issue(file: "b.swift", line: 99, title: "Outside", severity: .medium)
+        ]
+
+        let items = IssueNavigator.items(files: [firstFile, secondFile], issues: issues)
+
+        #expect(items.map { $0.issue.title } == ["First", "Second"])
+        #expect(items.map(\.fileID) == ["b.swift", "a.swift"])
+        #expect(items.map(\.rowIndex) == [1, 0])
+    }
+
+    @Test func navigationItemsPreserveParsedOrderForSameDiffRow() {
+        let file = makeAlignedFile(path: "a.swift", rows: [additionRow(newLine: 3)])
+        let issues = [
+            issue(file: "a.swift", line: 3, title: "A"),
+            issue(file: "a.swift", line: 3, title: "B"),
+            issue(file: "a.swift", line: 3, title: "C")
+        ]
+
+        let items = IssueNavigator.items(files: [file], issues: issues)
+
+        #expect(items.map { $0.issue.title } == ["A", "B", "C"])
+        #expect(items.allSatisfy { $0.locationLabel == "a.swift:3" })
+    }
+
+    @Test func issueNavigatorWrapsNextAndPrevious() {
+        let file = makeAlignedFile(
+            path: "a.swift",
+            rows: [
+                additionRow(newLine: 1),
+                additionRow(newLine: 2)
+            ]
+        )
+        let items = IssueNavigator.items(
+            files: [file],
+            issues: [
+                issue(file: "a.swift", line: 1, title: "First"),
+                issue(file: "a.swift", line: 2, title: "Second")
+            ]
+        )
+
+        #expect(IssueNavigator.nextItem(in: items, after: nil)?.issue.title == "First")
+        #expect(IssueNavigator.nextItem(in: items, after: items[0].ref)?.issue.title == "Second")
+        #expect(IssueNavigator.nextItem(in: items, after: items[1].ref)?.issue.title == "First")
+        #expect(IssueNavigator.previousItem(in: items, before: nil)?.issue.title == "Second")
+        #expect(IssueNavigator.previousItem(in: items, before: items[0].ref)?.issue.title == "Second")
+    }
+
+    @Test func issueNavigatorHandlesEmptyItems() {
+        #expect(IssueNavigator.nextItem(in: [], after: nil) == nil)
+        #expect(IssueNavigator.previousItem(in: [], before: nil) == nil)
+    }
+
+    @Test func issueNavigatorUsesFirstAndLastForUnknownRefs() {
+        let file = makeAlignedFile(
+            path: "a.swift",
+            rows: [
+                additionRow(newLine: 1),
+                additionRow(newLine: 2)
+            ]
+        )
+        let items = IssueNavigator.items(
+            files: [file],
+            issues: [
+                issue(file: "a.swift", line: 1, title: "First"),
+                issue(file: "a.swift", line: 2, title: "Second")
+            ]
+        )
+        let unknown = IssueRef(file: "a.swift", line: 3, title: "Unknown", index: 99)
+
+        #expect(IssueNavigator.nextItem(in: items, after: unknown)?.issue.title == "First")
+        #expect(IssueNavigator.previousItem(in: items, before: unknown)?.issue.title == "Second")
+    }
+
+    @Test func navigationItemsIncludeDeletionSideIssues() {
+        let file = makeAlignedFile(
+            path: "a.swift",
+            rows: [
+                contextRow(oldLine: 1, newLine: 1),
+                deletionRow(oldLine: 2)
+            ]
+        )
+
+        let items = IssueNavigator.items(files: [file], issues: [issue(file: "a.swift", line: 2)])
+
+        #expect(items.count == 1)
+        #expect(items.first?.side == .left)
+        #expect(items.first?.rowIndex == 1)
+        #expect(items.first?.locationLabel == "a.swift:2")
+    }
+
+    @Test func navigationItemsMatchRenamedFileViaOldPath() {
+        let file = makeAlignedFile(
+            path: "new.swift",
+            rows: [contextRow(oldLine: 4, newLine: 4)],
+            oldPath: "old.swift"
+        )
+
+        let items = IssueNavigator.items(files: [file], issues: [issue(file: "old.swift", line: 4)])
+
+        #expect(items.count == 1)
+        #expect(items.first?.fileID == "new.swift")
+        #expect(items.first?.filePath == "old.swift")
+        #expect(items.first?.locationLabel == "old.swift:4")
+    }
+
     @Test func issueRefScrollAnchorIsDeterministic() {
         let ref1 = IssueRef(file: "a.swift", line: 5, title: "Bug", index: 2)
         let ref2 = IssueRef(file: "a.swift", line: 5, title: "Bug", index: 2)

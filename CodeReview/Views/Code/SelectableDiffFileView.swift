@@ -121,19 +121,32 @@ struct SelectableDiffFileView: View {
     let renderData: DiffFileRenderData
     var leftIndicators: [GutterIndicator] = []
     var rightIndicators: [GutterIndicator] = []
+    var issueAnchors: [IssueNavigationItem] = []
     var onOpenInSummary: ((IssueRef) -> Void)?
 
     var body: some View {
         HStack(spacing: 0) {
-            diffSide(renderData.left, indicators: leftIndicators)
+            diffSide(
+                renderData.left,
+                indicators: leftIndicators,
+                anchors: issueAnchors.filter { $0.side == .left }
+            )
             Divider()
-            diffSide(renderData.right, indicators: rightIndicators)
+            diffSide(
+                renderData.right,
+                indicators: rightIndicators,
+                anchors: issueAnchors.filter { $0.side == .right }
+            )
         }
         .frame(maxWidth: .infinity, alignment: .topLeading)
     }
 
     @ViewBuilder
-    private func diffSide(_ side: DiffSideRenderData, indicators: [GutterIndicator]) -> some View {
+    private func diffSide(
+        _ side: DiffSideRenderData,
+        indicators: [GutterIndicator],
+        anchors: [IssueNavigationItem]
+    ) -> some View {
         let indicatorRows = Dictionary(
             indicators.map { indicator -> (Int, IssueSeverity) in
                 let worst =
@@ -164,6 +177,15 @@ struct SelectableDiffFileView: View {
                     dataHash: side.fingerprint
                 )
                 .padding(.leading, 4)
+            }
+            ForEach(anchors) { anchor in
+                VStack(spacing: 0) {
+                    Color.clear
+                        .frame(height: CGFloat(anchor.rowIndex) * renderData.rowHeight)
+                    Color.clear
+                        .frame(width: 1, height: 1)
+                        .id(anchor.ref.scrollAnchor)
+                }
             }
             if !indicators.isEmpty, let openInSummary = onOpenInSummary {
                 IssueIndicatorOverlay(

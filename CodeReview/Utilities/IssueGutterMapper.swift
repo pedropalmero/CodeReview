@@ -11,6 +11,13 @@ struct IssueRef: Hashable, Sendable {
 
 enum GutterSide: Sendable {
     case left, right
+
+    var sortPriority: Int {
+        switch self {
+        case .left: return 0
+        case .right: return 1
+        }
+    }
 }
 
 struct IndicatorItem: Sendable {
@@ -24,6 +31,19 @@ struct GutterIndicator: Identifiable, Sendable {
     let items: [IndicatorItem]
 
     var id: String { "\(rowIndex)-\(side == .left ? "l" : "r")" }
+}
+
+struct IssueNavigationItem: Identifiable, Sendable {
+    let ref: IssueRef
+    let issue: ReviewIssue
+    let fileID: String
+    let filePath: String
+    let line: Int
+    let rowIndex: Int
+    let side: GutterSide
+
+    var id: String { ref.scrollAnchor }
+    var locationLabel: String { "\(filePath):\(line)" }
 }
 
 enum IssueGutterMapper {
@@ -92,5 +112,57 @@ enum IssueGutterMapper {
         if path.hasPrefix("./") { path.removeFirst(2) }
         if path.hasPrefix("a/") || path.hasPrefix("b/") { path.removeFirst(2) }
         return path
+    }
+}
+
+enum IssueNavigator {
+    static func items(files: [AlignedFile], issues: [ReviewIssue]) -> [IssueNavigationItem] {
+        let indicatorsByFile = IssueGutterMapper.map(files: files, issues: issues)
+        var result: [IssueNavigationItem] = []
+
+        for file in files {
+            let indicators = (indicatorsByFile[file.id] ?? []).sorted {
+                if $0.rowIndex == $1.rowIndex {
+                    return $0.side.sortPriority < $1.side.sortPriority
+                }
+                return $0.rowIndex < $1.rowIndex
+            }
+
+            for indicator in indicators {
+                for item in indicator.items {
+                    guard let line = item.issue.line else { continue }
+                    result.append(
+                        IssueNavigationItem(
+                            ref: item.ref,
+                            issue: item.issue,
+                            fileID: file.id,
+                            filePath: item.issue.file ?? file.file.path,
+                            line: line,
+                            rowIndex: indicator.rowIndex,
+                            side: indicator.side
+                        )
+                    )
+                }
+            }
+        }
+
+        return result
+    }
+
+    static func nextItem(in items: [IssueNavigationItem], after ref: IssueRef?) -> IssueNavigationItem? {
+        guard !items.isEmpty else { return nil }
+        guard let ref, let index = items.firstIndex(where: { $0.ref == ref }) else {
+            return items.first
+        }
+        return items[(index + 1) % items.count]
+    }
+
+    static func previousItem(in items: [IssueNavigationItem], before ref: IssueRef?) -> IssueNavigationItem? {
+        guard !items.isEmpty else { return nil }
+        guard let ref, let index = items.firstIndex(where: { $0.ref == ref }) else {
+            return items.last
+        }
+        let previousIndex = index == 0 ? items.count - 1 : index - 1
+        return items[previousIndex]
     }
 }

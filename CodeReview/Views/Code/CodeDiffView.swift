@@ -105,6 +105,7 @@ struct CodeDiffView: View {
     let repo: Repository
     let parsed: ParsedReview?
     let viewModel: CodeDiffViewModel
+    @Binding var pendingIssueFocus: IssueRef?
 
     @Environment(AppState.self) private var appState
     @Environment(ReviewStore.self) private var store
@@ -115,6 +116,10 @@ struct CodeDiffView: View {
     @State private var gutterIndicators: [String: [GutterIndicator]] = [:]
 
     private var loadKey: CodeDiffLoadKey { CodeDiffLoadKey(metadata: meta) }
+
+    private var issueNavigationItems: [IssueNavigationItem] {
+        IssueNavigator.items(files: viewModel.entries, issues: parsed?.issues ?? [])
+    }
 
     private var gutterComputeKey: GutterComputeKey {
         GutterComputeKey(
@@ -149,19 +154,23 @@ struct CodeDiffView: View {
                 .appendingPathComponent("diff.patch")
             await viewModel.loadIfNeeded(key: loadKey, diffURL: url)
             resolvePendingFocus()
+            resolvePendingIssueFocus()
         }
         .onChange(of: appState.pendingFileFocus?.id) { resolvePendingFocus() }
+        .onChange(of: pendingIssueFocus?.scrollAnchor) { resolvePendingIssueFocus() }
         .onChange(of: meta.id) {
             viewModel.resetForReviewChange()
             scrollRequest = nil
             scrollRequestNonce = UUID()
             isScrollReaderReady = false
             gutterIndicators = [:]
+            pendingIssueFocus = nil
         }
         .task(id: gutterComputeKey) {
             let issues = parsed?.issues ?? []
             let files = viewModel.entries
             gutterIndicators = IssueGutterMapper.map(files: files, issues: issues)
+            resolvePendingIssueFocus()
         }
     }
 
@@ -200,7 +209,7 @@ struct CodeDiffView: View {
             DiffFileListView(
                 files: viewModel.entries.map(\.file),
                 selectedFileID: viewModel.selectedFileID,
-                onSelectFile: requestScroll
+                onSelectFile: requestFileScroll
             )
             .frame(minWidth: 180, idealWidth: 220, maxWidth: 320)
 
@@ -214,6 +223,7 @@ struct CodeDiffView: View {
                                     renderData: entry.renderData,
                                     leftIndicators: gutterIndicators[entry.id]?.filter { $0.side == .left } ?? [],
                                     rightIndicators: gutterIndicators[entry.id]?.filter { $0.side == .right } ?? [],
+                                    issueAnchors: issueNavigationItems.filter { $0.fileID == entry.id },
                                     onOpenInSummary: { ref in
                                         appState.pendingIssueFocus = ref
                                         appState.selectedTab = .summary
@@ -229,6 +239,7 @@ struct CodeDiffView: View {
                 .onAppear {
                     isScrollReaderReady = true
                     resolvePendingFocus()
+                    resolvePendingIssueFocus()
                 }
                 .onDisappear {
                     isScrollReaderReady = false
@@ -245,8 +256,12 @@ struct CodeDiffView: View {
         }
     }
 
-    private func requestScroll(to targetID: String) {
-        viewModel.selectFile(targetID)
+    private func requestFileScroll(to targetID: String) {
+        requestScroll(to: targetID, selectedFileID: targetID)
+    }
+
+    private func requestScroll(to targetID: String, selectedFileID: String) {
+        viewModel.selectFile(selectedFileID)
         scrollRequest = targetID
         scrollRequestNonce = UUID()
     }
@@ -262,8 +277,23 @@ struct CodeDiffView: View {
         guard let match = viewModel.entries.first(where: { Self.normalizePath($0.file.path) == wanted }) else {
             return
         }
-        requestScroll(to: match.id)
+        requestScroll(to: match.id, selectedFileID: match.id)
         appState.pendingFileFocus = nil
+    }
+
+    private func resolvePendingIssueFocus() {
+        guard
+            isScrollReaderReady,
+            !viewModel.isLoading,
+            let ref = pendingIssueFocus,
+            !viewModel.entries.isEmpty
+        else { return }
+        guard let item = issueNavigationItems.first(where: { $0.ref == ref }) else {
+            pendingIssueFocus = nil
+            return
+        }
+        requestScroll(to: item.ref.scrollAnchor, selectedFileID: item.fileID)
+        pendingIssueFocus = nil
     }
 
     static func normalizePath(_ raw: String) -> String {
