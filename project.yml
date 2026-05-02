@@ -45,12 +45,33 @@ targets:
         NSPrincipalClass: NSApplication
         LSApplicationCategoryType: public.app-category.developer-tools
 
+  CodeReviewTests:
+    type: bundle.unit-test
+    platform: macOS
+    deploymentTarget: "14.0"
+    sources:
+      - path: CodeReviewTests
+    dependencies:
+      - target: CodeReview
+    settings:
+      base:
+        BUNDLE_LOADER: "$(TEST_HOST)"
+        TEST_HOST: "$(BUILT_PRODUCTS_DIR)/CodeReview.app/Contents/MacOS/CodeReview"
+        CODE_SIGN_IDENTITY: "-"
+        CODE_SIGNING_REQUIRED: "NO"
+        GENERATE_INFOPLIST_FILE: "YES"
+
 schemes:
   CodeReview:
     build:
       targets:
         CodeReview: all
+        CodeReviewTests: [test]
     run:
       config: Debug
+    test:
+      config: Debug
+      targets:
+        - CodeReviewTests
     archive:
       config: Release

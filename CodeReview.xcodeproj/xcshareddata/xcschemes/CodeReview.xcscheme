@@ -21,6 +21,20 @@
                ReferencedContainer = "container:CodeReview.xcodeproj">
             </BuildableReference>
          </BuildActionEntry>
+         <BuildActionEntry
+            buildForTesting = "YES"
+            buildForRunning = "NO"
+            buildForProfiling = "NO"
+            buildForArchiving = "NO"
+            buildForAnalyzing = "NO">
+            <BuildableReference
+               BuildableIdentifier = "primary"
+               BlueprintIdentifier = "A086AE82C5810E4C9D512F6F"
+               BuildableName = "CodeReviewTests.xctest"
+               BlueprintName = "CodeReviewTests"
+               ReferencedContainer = "container:CodeReview.xcodeproj">
+            </BuildableReference>
+         </BuildActionEntry>
       </BuildActionEntries>
    </BuildAction>
    <TestAction
@@ -39,7 +53,20 @@
          </BuildableReference>
       </MacroExpansion>
       <Testables>
+         <TestableReference
+            skipped = "NO"
+            parallelizable = "NO">
+            <BuildableReference
+               BuildableIdentifier = "primary"
+               BlueprintIdentifier = "A086AE82C5810E4C9D512F6F"
+               BuildableName = "CodeReviewTests.xctest"
+               BlueprintName = "CodeReviewTests"
+               ReferencedContainer = "container:CodeReview.xcodeproj">
+            </BuildableReference>
+         </TestableReference>
       </Testables>
+      <CommandLineArguments>
+      </CommandLineArguments>
    </TestAction>
    <LaunchAction
       buildConfiguration = "Debug"

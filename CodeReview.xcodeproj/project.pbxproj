@@ -23,9 +23,20 @@
 		C232F00EA73C6720D317DA05 /* ContentView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 539E9484020044AE0C72B3AC /* ContentView.swift */; };
 		C72C1A40658E4FCE46CCBBF1 /* MainView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 45B3BD538BD20ADC0EDAA831 /* MainView.swift */; };
 		CB47B93D6E24999FD9F7DA06 /* GitService.swift in Sources */ = {isa = PBXBuildFile; fileRef = E71FC829F6823D811F20C30C /* GitService.swift */; };
+		D2B07DE7532F2ABBF3EF6BDA /* CodeReviewTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9A556A70A44A24B875B93101 /* CodeReviewTests.swift */; };
 		E2504608508289A2A7A42860 /* DiffFile.swift in Sources */ = {isa = PBXBuildFile; fileRef = 54FD2861AD9B9DEAC82D3FDA /* DiffFile.swift */; };
 		F27C06B62B748B0C26EC4C7B /* DiffParser.swift in Sources */ = {isa = PBXBuildFile; fileRef = BDC2BC61E61BA0CAAA9DBFF1 /* DiffParser.swift */; };
 /* End PBXBuildFile section */
+
+/* Begin PBXContainerItemProxy section */
+		7EAFA7C93B835427A88B56C1 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 2339492D0CEBD04713F2A614 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = FCCF688FCB0B0587C16D6753;
+			remoteInfo = CodeReview;
+		};
+/* End PBXContainerItemProxy section */
 
 /* Begin PBXFileReference section */
 		0ADF259BA005B5C9B5BA6749 /* CodeReviewApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CodeReviewApp.swift; sourceTree = "<group>"; };
@@ -41,11 +52,13 @@
 		54FD2861AD9B9DEAC82D3FDA /* DiffFile.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DiffFile.swift; sourceTree = "<group>"; };
 		6B8BC5F3537E4FD0DBFA4CC3 /* ReviewMetadata.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReviewMetadata.swift; sourceTree = "<group>"; };
 		8CCC048C18BA52F0711DF491 /* Process+Shell.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Process+Shell.swift"; sourceTree = "<group>"; };
+		9A556A70A44A24B875B93101 /* CodeReviewTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CodeReviewTests.swift; sourceTree = "<group>"; };
 		9FE0ACDCD74AA04BA2CA016C /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		B91DABD67108CFBBF31344DD /* ReviewStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReviewStore.swift; sourceTree = "<group>"; };
 		BDC2BC61E61BA0CAAA9DBFF1 /* DiffParser.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DiffParser.swift; sourceTree = "<group>"; };
 		C1124E6B9E0AC810E7B667ED /* CodeReview.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = CodeReview.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		C426C54B6B64AE1641235C04 /* SettingsManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsManager.swift; sourceTree = "<group>"; };
+		D43A110D5C9FA76007F99CC3 /* CodeReviewTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = CodeReviewTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		E71FC829F6823D811F20C30C /* GitService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GitService.swift; sourceTree = "<group>"; };
 		EB88396C63B4CD04A3F7ED17 /* ParsedReview.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ParsedReview.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
@@ -87,6 +100,7 @@
 			isa = PBXGroup;
 			children = (
 				A85A62F6553C8E67E0705BCD /* CodeReview */,
+				B63856156168CC69182FA616 /* CodeReviewTests */,
 				FDB71D2DE6A38E42172519CC /* Products */,
 			);
 			sourceTree = "<group>";
@@ -133,6 +147,14 @@
 			path = Services;
 			sourceTree = "<group>";
 		};
+		B63856156168CC69182FA616 /* CodeReviewTests */ = {
+			isa = PBXGroup;
+			children = (
+				9A556A70A44A24B875B93101 /* CodeReviewTests.swift */,
+			);
+			path = CodeReviewTests;
+			sourceTree = "<group>";
+		};
 		C5F00DDEE3FEA76D352C4979 /* Preview Content */ = {
 			isa = PBXGroup;
 			children = (
@@ -145,6 +167,7 @@
 			isa = PBXGroup;
 			children = (
 				C1124E6B9E0AC810E7B667ED /* CodeReview.app */,
+				D43A110D5C9FA76007F99CC3 /* CodeReviewTests.xctest */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -152,6 +175,24 @@
 /* End PBXGroup section */
 
 /* Begin PBXNativeTarget section */
+		A086AE82C5810E4C9D512F6F /* CodeReviewTests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = C6106C4E75D2D22C3AAC0F24 /* Build configuration list for PBXNativeTarget "CodeReviewTests" */;
+			buildPhases = (
+				0EA687D7A22E199BD5CAA66E /* Sources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				D5BF535DC6335752D26582C4 /* PBXTargetDependency */,
+			);
+			name = CodeReviewTests;
+			packageProductDependencies = (
+			);
+			productName = CodeReviewTests;
+			productReference = D43A110D5C9FA76007F99CC3 /* CodeReviewTests.xctest */;
+			productType = "com.apple.product-type.bundle.unit-test";
+		};
 		FCCF688FCB0B0587C16D6753 /* CodeReview */ = {
 			isa = PBXNativeTarget;
 			buildConfigurationList = 32EAE269135AB2EBF0367C0B /* Build configuration list for PBXNativeTarget "CodeReview" */;
@@ -196,6 +237,7 @@
 			projectRoot = "";
 			targets = (
 				FCCF688FCB0B0587C16D6753 /* CodeReview */,
+				A086AE82C5810E4C9D512F6F /* CodeReviewTests */,
 			);
 		};
 /* End PBXProject section */
@@ -213,6 +255,14 @@
 /* End PBXResourcesBuildPhase section */
 
 /* Begin PBXSourcesBuildPhase section */
+		0EA687D7A22E199BD5CAA66E /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				D2B07DE7532F2ABBF3EF6BDA /* CodeReviewTests.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 		3CEE251A93E3A54E2D96E211 /* Sources */ = {
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
@@ -237,6 +287,14 @@
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 /* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		D5BF535DC6335752D26582C4 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = FCCF688FCB0B0587C16D6753 /* CodeReview */;
+			targetProxy = 7EAFA7C93B835427A88B56C1 /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
 
 /* Begin XCBuildConfiguration section */
 		309725F300310D7A7A2C4257 /* Release */ = {
@@ -276,6 +334,26 @@
 				SWIFT_STRICT_CONCURRENCY = minimal;
 			};
 			name = Debug;
+		};
+		7E4535A97468F7B948380FE6 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				CODE_SIGNING_REQUIRED = NO;
+				CODE_SIGN_IDENTITY = "-";
+				COMBINE_HIDPI_IMAGES = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+					"@loader_path/../Frameworks",
+				);
+				MACOSX_DEPLOYMENT_TARGET = 14.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.pedro.CodeReviewTests;
+				SDKROOT = macosx;
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/CodeReview.app/Contents/MacOS/CodeReview";
+			};
+			name = Release;
 		};
 		8D6ADC3DF3ED6E8A9CF416FD /* Debug */ = {
 			isa = XCBuildConfiguration;
@@ -408,6 +486,26 @@
 			};
 			name = Release;
 		};
+		FD7024BE91B4C4BA638D1E4D /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				CODE_SIGNING_REQUIRED = NO;
+				CODE_SIGN_IDENTITY = "-";
+				COMBINE_HIDPI_IMAGES = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+					"@loader_path/../Frameworks",
+				);
+				MACOSX_DEPLOYMENT_TARGET = 14.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.pedro.CodeReviewTests;
+				SDKROOT = macosx;
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/CodeReview.app/Contents/MacOS/CodeReview";
+			};
+			name = Debug;
+		};
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
@@ -425,6 +523,15 @@
 			buildConfigurations = (
 				7529D3FB00BD6CEE9E6F5E2E /* Debug */,
 				309725F300310D7A7A2C4257 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		C6106C4E75D2D22C3AAC0F24 /* Build configuration list for PBXNativeTarget "CodeReviewTests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				FD7024BE91B4C4BA638D1E4D /* Debug */,
+				7E4535A97468F7B948380FE6 /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Debug;
