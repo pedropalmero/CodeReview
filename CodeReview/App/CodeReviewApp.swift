@@ -10,6 +10,7 @@ struct CodeReviewApp: App {
                 .environment(appState)
                 .environment(appState.reviewStore)
                 .environment(appState.settings)
+                .environment(appState.reviewRunner)
         }
         .windowStyle(.titleBar)
         .windowToolbarStyle(.unified)

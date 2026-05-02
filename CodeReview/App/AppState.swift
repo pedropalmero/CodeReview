@@ -6,6 +6,14 @@ import Observation
 final class AppState {
     var selectedReviewID: String?
 
-    let reviewStore = ReviewStore()
-    let settings = SettingsManager()
+    let reviewStore: ReviewStore
+    let settings: SettingsManager
+    let reviewRunner: ReviewRunner
+
+    init() {
+        let store = ReviewStore()
+        reviewStore = store
+        settings = SettingsManager()
+        reviewRunner = ReviewRunner(store: store)
+    }
 }

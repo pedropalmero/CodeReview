@@ -50,6 +50,7 @@ struct ReviewDetailView: View {
     let meta: ReviewMetadata
     let repo: Repository
     @Environment(ReviewStore.self) private var store
+    @Environment(ReviewRunner.self) private var runner
 
     var body: some View {
         TabView {
@@ -64,6 +65,9 @@ struct ReviewDetailView: View {
         .navigationTitle(meta.scopeDescription)
         .navigationSubtitle(subtitle(for: meta))
         .toolbar {
+            ToolbarItem(placement: .primaryAction) {
+                RunReviewButton(meta: meta, repo: repo)
+            }
             ToolbarItem(placement: .primaryAction) {
                 Menu {
                     Button("Open in Finder") { openInFinder() }
