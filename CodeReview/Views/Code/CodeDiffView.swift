@@ -31,6 +31,7 @@ struct CodeDiffView: View {
     @State private var items: [DiffDisplayItem] = []
     @State private var isLoading = false
     @State private var selectedFileID: String?
+    @State private var scrollTargetID: String?
 
     private var loadKey: String { "\(meta.id)-\(meta.status)" }
 
@@ -53,13 +54,10 @@ struct CodeDiffView: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(Color(nsColor: .windowBackgroundColor))
         .task(id: loadKey) { await loadDiff() }
-        .onChange(of: meta.id) { selectedFileID = nil }
-        .onChange(of: appState.pendingFileFocus) { _, ref in
-            guard let ref else { return }
-            if let match = entries.first(where: { $0.file.path == ref.path }) {
-                selectedFileID = match.id
-            }
-            appState.pendingFileFocus = nil
+        .onChange(of: appState.pendingFileFocus?.id) { resolvePendingFocus() }
+        .onChange(of: meta.id) {
+            selectedFileID = nil
+            scrollTargetID = nil
         }
     }
 
@@ -101,30 +99,29 @@ struct CodeDiffView: View {
             )
             .frame(minWidth: 180, idealWidth: 220, maxWidth: 320)
 
-            ScrollViewReader { proxy in
-                ScrollView(.vertical) {
-                    LazyVStack(spacing: 0) {
-                        ForEach(items) { item in
-                            switch item {
-                            case .header(let file):
-                                DiffFileHeaderView(file: file)
-                                    .id(file.id)
-                            case .row(_, _, let row, let width):
-                                DiffRowView(row: row, lineNumberWidth: width)
-                            }
+            ScrollView(.vertical) {
+                LazyVStack(spacing: 0) {
+                    ForEach(items) { item in
+                        switch item {
+                        case .header(let file):
+                            DiffFileHeaderView(file: file)
+                                .id(file.id)
+                        case .row(_, _, let row, let width):
+                            DiffRowView(row: row, lineNumberWidth: width)
                         }
                     }
-                    .frame(maxWidth: .infinity, alignment: .topLeading)
                 }
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
-                .onChange(of: selectedFileID) { _, id in
-                    guard let id else { return }
-                    withAnimation {
-                        proxy.scrollTo(id, anchor: .top)
-                    }
-                }
+                .scrollTargetLayout()
+                .frame(maxWidth: .infinity, alignment: .topLeading)
             }
+            .scrollPosition(id: $scrollTargetID, anchor: .top)
             .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .onChange(of: selectedFileID) { _, id in
+                guard let id else { return }
+                let target = Self.headerItemID(for: id)
+                guard scrollTargetID != target else { return }
+                scrollTargetID = target
+            }
         }
     }
 
@@ -157,6 +154,35 @@ struct CodeDiffView: View {
         entries = result.0
         items = result.1
         isLoading = false
+        resolvePendingFocus()
+    }
+
+    private func resolvePendingFocus() {
+        guard !isLoading, let ref = appState.pendingFileFocus, !entries.isEmpty else { return }
+        let wanted = Self.normalizePath(ref.path)
+        guard let match = entries.first(where: { Self.normalizePath($0.file.path) == wanted }) else {
+            return
+        }
+        selectedFileID = match.id
+        scrollTargetID = Self.headerItemID(for: match.id)
+        appState.pendingFileFocus = nil
+    }
+
+    static func headerItemID(for fileID: String) -> String { "h-\(fileID)" }
+
+    static func normalizePath(_ raw: String) -> String {
+        var path = raw.trimmingCharacters(in: .whitespacesAndNewlines)
+        if path.hasPrefix("`"), path.hasSuffix("`"), path.count >= 2 {
+            path.removeFirst()
+            path.removeLast()
+        }
+        if path.hasPrefix("./") {
+            path.removeFirst(2)
+        }
+        if path.hasPrefix("a/") || path.hasPrefix("b/") {
+            path.removeFirst(2)
+        }
+        return path
     }
 
     private func statusPlaceholder(image: String, title: String, message: String) -> some View {
