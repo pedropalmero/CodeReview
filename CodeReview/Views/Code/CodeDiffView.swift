@@ -92,9 +92,18 @@ enum CodeDiffFileBuilder {
     }
 }
 
+private struct GutterComputeKey: Equatable {
+    let reviewID: String
+    let status: ReviewStatus
+    let completedAt: Date?
+    let issueCount: Int
+    let fileCount: Int
+}
+
 struct CodeDiffView: View {
     let meta: ReviewMetadata
     let repo: Repository
+    let parsed: ParsedReview?
     let viewModel: CodeDiffViewModel
 
     @Environment(AppState.self) private var appState
@@ -103,8 +112,19 @@ struct CodeDiffView: View {
     @State private var scrollRequest: String?
     @State private var scrollRequestNonce = UUID()
     @State private var isScrollReaderReady = false
+    @State private var gutterIndicators: [String: [GutterIndicator]] = [:]
 
     private var loadKey: CodeDiffLoadKey { CodeDiffLoadKey(metadata: meta) }
+
+    private var gutterComputeKey: GutterComputeKey {
+        GutterComputeKey(
+            reviewID: meta.id,
+            status: meta.status,
+            completedAt: meta.completedAt,
+            issueCount: parsed?.issues.count ?? 0,
+            fileCount: viewModel.entries.count
+        )
+    }
 
     var body: some View {
         Group {
@@ -136,6 +156,12 @@ struct CodeDiffView: View {
             scrollRequest = nil
             scrollRequestNonce = UUID()
             isScrollReaderReady = false
+            gutterIndicators = [:]
+        }
+        .task(id: gutterComputeKey) {
+            let issues = parsed?.issues ?? []
+            let files = viewModel.entries
+            gutterIndicators = IssueGutterMapper.map(files: files, issues: issues)
         }
     }
 
@@ -184,7 +210,15 @@ struct CodeDiffView: View {
                         ForEach(viewModel.entries) { entry in
                             VStack(spacing: 0) {
                                 DiffFileHeaderView(file: entry.file)
-                                SelectableDiffFileView(renderData: entry.renderData)
+                                SelectableDiffFileView(
+                                    renderData: entry.renderData,
+                                    leftIndicators: gutterIndicators[entry.id]?.filter { $0.side == .left } ?? [],
+                                    rightIndicators: gutterIndicators[entry.id]?.filter { $0.side == .right } ?? [],
+                                    onOpenInSummary: { ref in
+                                        appState.pendingIssueFocus = ref
+                                        appState.selectedTab = .summary
+                                    }
+                                )
                             }
                             .id(entry.id)
                         }

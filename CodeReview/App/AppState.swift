@@ -12,6 +12,7 @@ final class AppState {
     var selectedReviewID: String?
     var selectedTab: ReviewTab = .summary
     var pendingFileFocus: FileRef?
+    var pendingIssueFocus: IssueRef?
 
     let reviewStore: ReviewStore
     let settings: SettingsManager

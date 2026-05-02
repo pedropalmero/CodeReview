@@ -3,12 +3,11 @@ import SwiftUI
 struct ReviewSummaryView: View {
     let meta: ReviewMetadata
     let repo: Repository
+    let parsed: ParsedReview?
     let onSelectFile: (FileRef) -> Void
 
     @Environment(ReviewStore.self) private var store
     @Environment(ReviewRunner.self) private var runner
-
-    @State private var parsed: ParsedReview?
 
     var body: some View {
         Group {
@@ -33,13 +32,6 @@ struct ReviewSummaryView: View {
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(Color(nsColor: .windowBackgroundColor))
-        .onAppear { reloadParsed() }
-        .onChange(of: meta.id) { reloadParsed() }
-        .onChange(of: meta.completedAt) { reloadParsed() }
-    }
-
-    private func reloadParsed() {
-        parsed = store.loadParsedReview(for: meta)
     }
 
     private func statusPlaceholder(image: String, title: String, message: String) -> some View {
@@ -290,34 +282,46 @@ private struct SummaryContent: View {
     let meta: ReviewMetadata
     let onSelectFile: (FileRef) -> Void
 
+    @Environment(AppState.self) private var appState
+
     var body: some View {
         VStack(spacing: 0) {
             ReviewMetadataHeader(meta: meta)
-            ScrollView {
-                VStack(alignment: .leading, spacing: 28) {
-                    if !parsed.summary.isEmpty {
-                        ReviewSummarySection(title: "Summary", systemImage: "text.alignleft") {
-                            MarkdownText(text: parsed.summary)
+            ScrollViewReader { proxy in
+                ScrollView {
+                    VStack(alignment: .leading, spacing: 28) {
+                        if !parsed.summary.isEmpty {
+                            ReviewSummarySection(title: "Summary", systemImage: "text.alignleft") {
+                                MarkdownText(text: parsed.summary)
+                            }
+                        }
+                        if !parsed.strengths.isEmpty {
+                            ReviewSummarySection(title: "Strengths", systemImage: "checkmark.circle.fill") {
+                                strengthsList
+                            }
+                        }
+                        if !parsed.issues.isEmpty {
+                            ReviewSummarySection(title: "Issues", systemImage: "exclamationmark.triangle.fill") {
+                                issuesList
+                            }
+                        }
+                        if !parsed.recommendations.isEmpty {
+                            ReviewSummarySection(title: "Recommendations", systemImage: "lightbulb.fill") {
+                                recommendationsList
+                            }
                         }
                     }
-                    if !parsed.strengths.isEmpty {
-                        ReviewSummarySection(title: "Strengths", systemImage: "checkmark.circle.fill") {
-                            strengthsList
-                        }
-                    }
-                    if !parsed.issues.isEmpty {
-                        ReviewSummarySection(title: "Issues", systemImage: "exclamationmark.triangle.fill") {
-                            issuesList
-                        }
-                    }
-                    if !parsed.recommendations.isEmpty {
-                        ReviewSummarySection(title: "Recommendations", systemImage: "lightbulb.fill") {
-                            recommendationsList
-                        }
+                    .padding(20)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                }
+                .task(id: appState.pendingIssueFocus) {
+                    guard let focus = appState.pendingIssueFocus else { return }
+                    appState.pendingIssueFocus = nil
+                    await Task.yield()
+                    withAnimation(.easeInOut(duration: 0.25)) {
+                        proxy.scrollTo(focus.scrollAnchor, anchor: .top)
                     }
                 }
-                .padding(20)
-                .frame(maxWidth: .infinity, alignment: .leading)
             }
         }
     }
@@ -335,10 +339,19 @@ private struct SummaryContent: View {
 
     private var issuesList: some View {
         LazyVStack(spacing: 10) {
-            ForEach(parsed.issues.sorted { $0.severity.priority < $1.severity.priority }) { issue in
+            ForEach(sortedIssues, id: \.0.scrollAnchor) { ref, issue in
                 IssueCard(issue: issue, onSelectFile: onSelectFile)
+                    .id(ref.scrollAnchor)
             }
         }
+    }
+
+    private var sortedIssues: [(IssueRef, ReviewIssue)] {
+        parsed.issues.enumerated()
+            .map { index, issue in
+                (IssueRef(file: issue.file, line: issue.line, title: issue.title, index: index), issue)
+            }
+            .sorted { $0.1.severity.priority < $1.1.severity.priority }
     }
 
     private var recommendationsList: some View {

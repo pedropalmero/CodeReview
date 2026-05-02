@@ -46,6 +46,11 @@ struct EmptyStateView: View {
 
 // MARK: - Review detail (tab container)
 
+private struct ParsedLoadKey: Hashable {
+    let reviewID: String
+    let completedAt: Date?
+}
+
 struct ReviewDetailView: View {
     let meta: ReviewMetadata
     let repo: Repository
@@ -53,12 +58,18 @@ struct ReviewDetailView: View {
     @Environment(ReviewStore.self) private var store
     @State private var codeDiffViewModel = CodeDiffViewModel()
     @State private var showDeleteConfirmation = false
+    @State private var parsed: ParsedReview?
+
+    private var parsedLoadKey: ParsedLoadKey {
+        ParsedLoadKey(reviewID: meta.id, completedAt: meta.completedAt)
+    }
 
     var body: some View {
         @Bindable var appState = appState
         TabView(selection: $appState.selectedTab) {
             ReviewSummaryView(
                 meta: meta, repo: repo,
+                parsed: parsed,
                 onSelectFile: { ref in
                     appState.pendingFileFocus = ref
                     appState.selectedTab = .code
@@ -67,7 +78,7 @@ struct ReviewDetailView: View {
             .tabItem { Label("Summary", systemImage: "doc.text.magnifyingglass") }
             .tag(ReviewTab.summary)
 
-            CodeDiffView(meta: meta, repo: repo, viewModel: codeDiffViewModel)
+            CodeDiffView(meta: meta, repo: repo, parsed: parsed, viewModel: codeDiffViewModel)
                 .tabItem { Label("Code", systemImage: "chevron.left.forwardslash.chevron.right") }
                 .tag(ReviewTab.code)
         }
@@ -88,9 +99,14 @@ struct ReviewDetailView: View {
                 }
             }
         }
+        .task(id: parsedLoadKey) {
+            parsed = nil
+            parsed = store.loadParsedReview(for: meta)
+        }
         .onChange(of: meta.id) {
             appState.selectedTab = .summary
             appState.pendingFileFocus = nil
+            appState.pendingIssueFocus = nil
         }
         .confirmationDialog(
             "Delete Review?",

@@ -119,18 +119,30 @@ enum DiffBackgroundStyle: Equatable, Sendable {
 
 struct SelectableDiffFileView: View {
     let renderData: DiffFileRenderData
+    var leftIndicators: [GutterIndicator] = []
+    var rightIndicators: [GutterIndicator] = []
+    var onOpenInSummary: ((IssueRef) -> Void)?
 
     var body: some View {
         HStack(spacing: 0) {
-            diffSide(renderData.left)
+            diffSide(renderData.left, indicators: leftIndicators)
             Divider()
-            diffSide(renderData.right)
+            diffSide(renderData.right, indicators: rightIndicators)
         }
         .frame(maxWidth: .infinity, alignment: .topLeading)
     }
 
     @ViewBuilder
-    private func diffSide(_ side: DiffSideRenderData) -> some View {
+    private func diffSide(_ side: DiffSideRenderData, indicators: [GutterIndicator]) -> some View {
+        let indicatorRows = Dictionary(
+            indicators.map { indicator -> (Int, IssueSeverity) in
+                let worst =
+                    indicator.items
+                    .min { $0.issue.severity.priority < $1.issue.severity.priority }?.issue.severity ?? .medium
+                return (indicator.rowIndex, worst)
+            },
+            uniquingKeysWith: { first, _ in first }
+        )
         ZStack(alignment: .topLeading) {
             DiffBackgroundCanvas(
                 segments: side.backgroundSegments,
@@ -142,7 +154,8 @@ struct SelectableDiffFileView: View {
                     lineNumbers: side.lineNumbers,
                     fingerprint: side.fingerprint,
                     lineNumberWidth: renderData.lineNumberWidth,
-                    rowHeight: renderData.rowHeight
+                    rowHeight: renderData.rowHeight,
+                    indicatorRows: indicatorRows
                 )
                 SelectableCodeText(
                     text: side.text,
@@ -151,6 +164,14 @@ struct SelectableDiffFileView: View {
                     dataHash: side.fingerprint
                 )
                 .padding(.leading, 4)
+            }
+            if !indicators.isEmpty, let openInSummary = onOpenInSummary {
+                IssueIndicatorOverlay(
+                    indicators: indicators,
+                    rowHeight: renderData.rowHeight,
+                    lineNumberWidth: renderData.lineNumberWidth,
+                    onOpenInSummary: openInSummary
+                )
             }
         }
         .frame(maxWidth: .infinity, alignment: .topLeading)
@@ -184,6 +205,7 @@ private struct DiffLineNumberGutterView: NSViewRepresentable {
     let fingerprint: Int
     let lineNumberWidth: CGFloat
     let rowHeight: CGFloat
+    var indicatorRows: [Int: IssueSeverity] = [:]
 
     private var totalWidth: CGFloat { lineNumberWidth + 12 }
 
@@ -193,7 +215,8 @@ private struct DiffLineNumberGutterView: NSViewRepresentable {
             lineNumbers: lineNumbers,
             fingerprint: fingerprint,
             lineNumberWidth: lineNumberWidth,
-            rowHeight: rowHeight
+            rowHeight: rowHeight,
+            indicatorRows: indicatorRows
         )
         return view
     }
@@ -203,7 +226,8 @@ private struct DiffLineNumberGutterView: NSViewRepresentable {
             lineNumbers: lineNumbers,
             fingerprint: fingerprint,
             lineNumberWidth: lineNumberWidth,
-            rowHeight: rowHeight
+            rowHeight: rowHeight,
+            indicatorRows: indicatorRows
         )
     }
 
@@ -217,20 +241,28 @@ private final class DiffLineNumberGutterNSView: NSView {
     private var fingerprint = 0
     private var lineNumberWidth: CGFloat = 0
     private var rowHeight: CGFloat = DiffRowMetrics.rowHeight
+    private var indicatorRows: [Int: IssueSeverity] = [:]
     private let font = NSFont.monospacedSystemFont(ofSize: NSFont.smallSystemFontSize, weight: .regular)
 
     override var isFlipped: Bool { true }
 
-    func update(lineNumbers: [String], fingerprint: Int, lineNumberWidth: CGFloat, rowHeight: CGFloat) {
+    func update(
+        lineNumbers: [String],
+        fingerprint: Int,
+        lineNumberWidth: CGFloat,
+        rowHeight: CGFloat,
+        indicatorRows: [Int: IssueSeverity]
+    ) {
         guard
             self.fingerprint != fingerprint || self.lineNumberWidth != lineNumberWidth || self.rowHeight != rowHeight
-                || self.lineNumbers.count != lineNumbers.count
+                || self.lineNumbers.count != lineNumbers.count || self.indicatorRows != indicatorRows
         else { return }
 
         self.lineNumbers = lineNumbers
         self.fingerprint = fingerprint
         self.lineNumberWidth = lineNumberWidth
         self.rowHeight = rowHeight
+        self.indicatorRows = indicatorRows
         needsDisplay = true
     }
 
@@ -238,13 +270,6 @@ private final class DiffLineNumberGutterNSView: NSView {
         super.draw(dirtyRect)
         guard rowHeight > 0, !lineNumbers.isEmpty else { return }
 
-        let paragraph = NSMutableParagraphStyle()
-        paragraph.alignment = .right
-        let attributes: [NSAttributedString.Key: Any] = [
-            .font: font,
-            .foregroundColor: NSColor.secondaryLabelColor,
-            .paragraphStyle: paragraph
-        ]
         guard
             let range = DiffLineNumberGutterDrawRange.rowRange(
                 dirtyRect: dirtyRect,
@@ -254,8 +279,35 @@ private final class DiffLineNumberGutterNSView: NSView {
         else { return }
 
         for index in range {
+            if let severity = indicatorRows[index] {
+                let rowRect = CGRect(
+                    x: 0,
+                    y: CGFloat(index) * rowHeight,
+                    width: bounds.width,
+                    height: rowHeight
+                )
+                severity.indicatorNSColor.setFill()
+                rowRect.fill()
+            }
+        }
+
+        let paragraph = NSMutableParagraphStyle()
+        paragraph.alignment = .right
+        let defaultAttributes: [NSAttributedString.Key: Any] = [
+            .font: font,
+            .foregroundColor: NSColor.secondaryLabelColor,
+            .paragraphStyle: paragraph
+        ]
+        let highlightedAttributes: [NSAttributedString.Key: Any] = [
+            .font: font,
+            .foregroundColor: NSColor.white,
+            .paragraphStyle: paragraph
+        ]
+
+        for index in range {
             let number = lineNumbers[index]
             guard !number.isEmpty else { continue }
+            let attributes = indicatorRows[index] != nil ? highlightedAttributes : defaultAttributes
             NSString(string: number).draw(
                 in: CGRect(
                     x: 0,
@@ -288,5 +340,17 @@ enum DiffLineNumberGutterDrawRange {
 
         guard start < end else { return nil }
         return start..<end
+    }
+}
+
+extension IssueSeverity {
+    var indicatorNSColor: NSColor {
+        switch self {
+        case .blocking: return .systemRed
+        case .high: return .systemOrange
+        case .medium: return NSColor(red: 0.7, green: 0.55, blue: 0.0, alpha: 1.0)
+        case .low: return .systemBlue
+        case .suggestion: return .systemGray
+        }
     }
 }
