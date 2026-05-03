@@ -2,8 +2,8 @@ import SwiftUI
 
 struct NewReviewSheet: View {
     let repo: Repository
+    let onCancel: () -> Void
     let onCreated: (String) -> Void
-    @Environment(\.dismiss) private var dismiss
     @Environment(ReviewStore.self) private var store
     @Environment(SettingsManager.self) private var settings
 
@@ -65,15 +65,6 @@ struct NewReviewSheet: View {
                     .foregroundStyle(.secondary)
             }
             Spacer()
-            Button {
-                dismiss()
-            } label: {
-                Image(systemName: "xmark.circle.fill")
-                    .font(.title2)
-                    .foregroundStyle(.secondary)
-            }
-            .buttonStyle(.plain)
-            .keyboardShortcut(.escape)
         }
         .padding(20)
     }
@@ -178,7 +169,7 @@ struct NewReviewSheet: View {
     private var footerButtons: some View {
         HStack {
             Spacer()
-            Button("Cancel") { dismiss() }
+            Button("Cancel") { onCancel() }
                 .keyboardShortcut(.escape)
             Button {
                 Task { await createReview() }
@@ -212,7 +203,11 @@ struct NewReviewSheet: View {
             branches = loaded.sorted { ($0.isCurrent ? 0 : 1) < ($1.isCurrent ? 0 : 1) }
             headBranch = loaded.first(where: { $0.isCurrent })?.name ?? loaded.first?.name ?? ""
             baseBranch = loaded.contains(where: { $0.name == detected }) ? detected : (repo.defaultBaseBranch)
-            selectedTools = [settings.defaultAITool]
+            if let canonical = ToolRegistry.canonicalToolID(preferred: settings.defaultAITool, available: tools) {
+                selectedTools = [canonical]
+            } else {
+                selectedTools = []
+            }
         } catch {
             loadError = "Could not read repository: \(error.localizedDescription)"
         }
@@ -299,26 +294,41 @@ private struct ToolToggle: View {
     let isSelected: Bool
     let action: () -> Void
 
+    @State private var isInstalled: Bool?
+
     var body: some View {
         Button(action: action) {
-            HStack(spacing: 5) {
-                Image(systemName: Process.isInstalled(tool) ? "checkmark.circle.fill" : "xmark.circle")
-                    .foregroundStyle(Process.isInstalled(tool) ? Color.green : Color.secondary)
-                    .font(.caption)
+            HStack(spacing: 6) {
+                Image(systemName: isSelected ? "checkmark.square.fill" : "square")
+                    .foregroundStyle(isSelected ? Color.accentColor : Color.secondary)
+                    .font(.subheadline)
                 Text(tool.capitalized)
                     .font(.subheadline)
+                if isInstalled == false {
+                    Image(systemName: "exclamationmark.triangle.fill")
+                        .foregroundStyle(Color.orange)
+                        .font(.caption)
+                        .help("\(tool.capitalized) CLI not found in PATH")
+                }
             }
             .padding(.horizontal, 10)
             .padding(.vertical, 6)
             .background(isSelected ? Color.accentColor.opacity(0.15) : Color(nsColor: .controlBackgroundColor))
+            .clipShape(RoundedRectangle(cornerRadius: 6))
             .overlay(
                 RoundedRectangle(cornerRadius: 6)
                     .stroke(
                         isSelected ? Color.accentColor : Color(nsColor: .separatorColor),
                         lineWidth: isSelected ? 1.5 : 1)
             )
-            .clipShape(RoundedRectangle(cornerRadius: 6))
+            .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
+        .task(id: tool) {
+            let installed = await Task.detached(priority: .utility) {
+                Process.isInstalled(tool)
+            }.value
+            isInstalled = installed
+        }
     }
 }

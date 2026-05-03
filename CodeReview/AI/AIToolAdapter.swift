@@ -55,4 +55,16 @@ enum ToolRegistry {
     static func adapter(for id: String) -> (any AIToolAdapter)? {
         tools.first { $0.id == id }
     }
+
+    /// Returns the canonical tool id matching `preferred` (case-insensitive, trimmed),
+    /// or the first registered tool id when `preferred` does not match any known tool.
+    /// Returns `nil` only if no tools are registered.
+    static func canonicalToolID(preferred: String, available: [String] = ToolRegistry.tools.map(\.id))
+        -> String? {
+        let normalized = preferred.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+        if available.contains(normalized) {
+            return normalized
+        }
+        return available.first
+    }
 }

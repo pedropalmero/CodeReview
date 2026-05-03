@@ -54,6 +54,58 @@ struct AIToolAdapterTests {
         #expect(ToolRegistry.adapter(for: "unknown") == nil)
     }
 
+    // MARK: - canonicalToolID
+
+    @Test func canonicalToolID_exactMatch_returnsPreferred() {
+        let result = ToolRegistry.canonicalToolID(
+            preferred: "codex",
+            available: ["claude", "codex", "opencode", "amp"]
+        )
+        #expect(result == "codex")
+    }
+
+    @Test func canonicalToolID_differentCase_normalizesToLowercase() {
+        let result = ToolRegistry.canonicalToolID(
+            preferred: "Claude",
+            available: ["claude", "codex", "opencode", "amp"]
+        )
+        #expect(result == "claude")
+    }
+
+    @Test func canonicalToolID_whitespacePadding_trimsAndMatches() {
+        let result = ToolRegistry.canonicalToolID(
+            preferred: "  amp \n",
+            available: ["claude", "codex", "opencode", "amp"]
+        )
+        #expect(result == "amp")
+    }
+
+    @Test func canonicalToolID_unknownPreferred_fallsBackToFirstAvailable() {
+        let result = ToolRegistry.canonicalToolID(
+            preferred: "gemini",
+            available: ["claude", "codex", "opencode", "amp"]
+        )
+        #expect(result == "claude")
+    }
+
+    @Test func canonicalToolID_emptyPreferred_fallsBackToFirstAvailable() {
+        let result = ToolRegistry.canonicalToolID(
+            preferred: "",
+            available: ["claude", "codex", "opencode", "amp"]
+        )
+        #expect(result == "claude")
+    }
+
+    @Test func canonicalToolID_emptyAvailable_returnsNil() {
+        let result = ToolRegistry.canonicalToolID(preferred: "claude", available: [])
+        #expect(result == nil)
+    }
+
+    @Test func canonicalToolID_defaultsToRegisteredTools() {
+        let result = ToolRegistry.canonicalToolID(preferred: "OPENCODE")
+        #expect(result == "opencode")
+    }
+
     // MARK: - AIToolError descriptions
 
     @Test func aiToolError_notInstalled_includesToolName() {
