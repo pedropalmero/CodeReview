@@ -18,6 +18,17 @@ struct FileLinkButton: View {
             .foregroundStyle(Color.accentColor)
         }
         .buttonStyle(.plain)
+        .help("Open \(label)")
+        .contextMenu {
+            Button("Copy File and Line") {
+                NSPasteboard.general.clearContents()
+                NSPasteboard.general.setString(label, forType: .string)
+            }
+            Button("Copy File Path") {
+                NSPasteboard.general.clearContents()
+                NSPasteboard.general.setString(file, forType: .string)
+            }
+        }
     }
 
     private var label: String {

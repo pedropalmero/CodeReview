@@ -64,7 +64,41 @@ struct FileRef: Codable, Identifiable, Equatable, Hashable, Sendable {
     }
 }
 
+extension ReviewIssue {
+    var copyText: String {
+        var lines: [String] = ["[\(severity.label)] \(title)"]
+        if let location = fileLineCopyText {
+            lines.append("File: \(location)")
+        }
+        if !body.isEmpty {
+            lines.append("")
+            lines.append(body)
+        }
+        return lines.joined(separator: "\n")
+    }
+
+    var fileLineCopyText: String? {
+        guard let file else { return nil }
+        if let line { return "\(file):\(line)" }
+        return file
+    }
+}
+
 extension ParsedReview {
+    var summarySectionCopyText: String { summary }
+
+    var strengthsCopyText: String {
+        strengths.map { "• \($0)" }.joined(separator: "\n")
+    }
+
+    var recommendationsCopyText: String {
+        recommendations.map { "• \($0)" }.joined(separator: "\n")
+    }
+
+    var issuesCopyText: String {
+        issues.map { $0.copyText }.joined(separator: "\n\n---\n\n")
+    }
+
     var fullSummaryText: String {
         var parts: [String] = []
         if !summary.isEmpty {

@@ -307,22 +307,38 @@ private struct SummaryContent: View {
                 ScrollView {
                     VStack(alignment: .leading, spacing: 28) {
                         if !parsed.summary.isEmpty {
-                            ReviewSummarySection(title: "Summary", systemImage: "text.alignleft") {
+                            ReviewSummarySection(
+                                title: "Summary",
+                                systemImage: "text.alignleft",
+                                copyText: parsed.summarySectionCopyText
+                            ) {
                                 MarkdownText(text: parsed.summary)
                             }
                         }
                         if !parsed.strengths.isEmpty {
-                            ReviewSummarySection(title: "Strengths", systemImage: "checkmark.circle.fill") {
+                            ReviewSummarySection(
+                                title: "Strengths",
+                                systemImage: "checkmark.circle.fill",
+                                copyText: parsed.strengthsCopyText
+                            ) {
                                 strengthsList
                             }
                         }
                         if !parsed.issues.isEmpty {
-                            ReviewSummarySection(title: "Issues", systemImage: "exclamationmark.triangle.fill") {
+                            ReviewSummarySection(
+                                title: "Issues",
+                                systemImage: "exclamationmark.triangle.fill",
+                                copyText: parsed.issuesCopyText
+                            ) {
                                 issuesList
                             }
                         }
                         if !parsed.recommendations.isEmpty {
-                            ReviewSummarySection(title: "Recommendations", systemImage: "lightbulb.fill") {
+                            ReviewSummarySection(
+                                title: "Recommendations",
+                                systemImage: "lightbulb.fill",
+                                copyText: parsed.recommendationsCopyText
+                            ) {
                                 recommendationsList
                             }
                         }
@@ -343,14 +359,8 @@ private struct SummaryContent: View {
     }
 
     private var strengthsList: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            ForEach(parsed.strengths.indices, id: \.self) { idx in
-                HStack(alignment: .top, spacing: 8) {
-                    Text("•").foregroundStyle(.secondary)
-                    MarkdownText(text: parsed.strengths[idx])
-                }
-            }
-        }
+        MarkdownText(text: parsed.strengthsCopyText)
+            .frame(maxWidth: .infinity, alignment: .leading)
     }
 
     private var issuesList: some View {
@@ -371,13 +381,7 @@ private struct SummaryContent: View {
     }
 
     private var recommendationsList: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            ForEach(parsed.recommendations.indices, id: \.self) { idx in
-                HStack(alignment: .top, spacing: 8) {
-                    Text("•").foregroundStyle(.secondary)
-                    MarkdownText(text: parsed.recommendations[idx])
-                }
-            }
-        }
+        MarkdownText(text: parsed.recommendationsCopyText)
+            .frame(maxWidth: .infinity, alignment: .leading)
     }
 }
