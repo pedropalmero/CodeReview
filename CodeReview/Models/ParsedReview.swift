@@ -63,3 +63,34 @@ struct FileRef: Codable, Identifiable, Equatable, Hashable, Sendable {
         self.line = line
     }
 }
+
+extension ParsedReview {
+    var fullSummaryText: String {
+        var parts: [String] = []
+        if !summary.isEmpty {
+            parts.append("## Summary\n\n\(summary)")
+        }
+        if !strengths.isEmpty {
+            parts.append("## Strengths\n\n" + strengths.map { "- \($0)" }.joined(separator: "\n"))
+        }
+        if !issues.isEmpty {
+            let issueLines = issues.map { issue in
+                var line = "- [\(issue.severity.label)] \(issue.title)"
+                if !issue.body.isEmpty {
+                    line += "\n  \(issue.body)"
+                }
+                if let file = issue.file {
+                    line += "\n  (File: \(file)" + (issue.line.map { ", Line: \($0)" } ?? "") + ")"
+                }
+                return line
+            }
+            parts.append("## Issues\n\n" + issueLines.joined(separator: "\n\n"))
+        }
+        if !recommendations.isEmpty {
+            parts.append(
+                "## Recommendations\n\n" + recommendations.map { "- \($0)" }.joined(separator: "\n")
+            )
+        }
+        return parts.joined(separator: "\n\n")
+    }
+}

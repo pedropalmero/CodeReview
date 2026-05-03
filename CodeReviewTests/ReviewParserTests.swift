@@ -94,4 +94,41 @@ struct ReviewParserTests {
         #expect(parsed.issues.isEmpty)
         #expect(parsed.recommendations.isEmpty)
     }
+
+    @Test func fullSummaryTextIsEmptyForEmptyReview() {
+        let parsed = ReviewParser.parse("")
+        #expect(parsed.fullSummaryText.isEmpty)
+    }
+
+    @Test func fullSummaryTextIncludesAllSections() {
+        let raw = Fixtures.review("well_formed")
+        let parsed = ReviewParser.parse(raw)
+        let text = parsed.fullSummaryText
+        #expect(text.contains("## Summary"))
+        #expect(text.contains("## Strengths"))
+        #expect(text.contains("## Issues"))
+        #expect(text.contains("## Recommendations"))
+        #expect(text.contains("[High] Timing vulnerability"))
+        #expect(text.contains("File: src/auth/middleware.ts, Line: 42"))
+        #expect(text.contains("[Medium] Missing input validation"))
+        #expect(text.contains("File: src/auth/validate.ts, Line: 15"))
+    }
+
+    @Test func fullSummaryTextOmitsFileLineWhenLineIsNil() {
+        let raw = """
+            ### Summary
+            A test.
+
+            ### Issues
+
+            #### Issue 1: No line number
+            **File**: src/config.ts
+            **Severity**: low
+            No line specified.
+            """
+        let parsed = ReviewParser.parse(raw)
+        let text = parsed.fullSummaryText
+        #expect(text.contains("File: src/config.ts)"))
+        #expect(!text.contains("Line:"))
+    }
 }

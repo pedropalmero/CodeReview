@@ -287,6 +287,14 @@ private struct SummaryContent: View {
     var body: some View {
         VStack(spacing: 0) {
             ReviewMetadataHeader(meta: meta)
+                .overlay(alignment: .trailing) {
+                    Button("Copy Summary") {
+                        NSPasteboard.general.clearContents()
+                        NSPasteboard.general.setString(parsed.fullSummaryText, forType: .string)
+                    }
+                    .buttonStyle(.borderless)
+                    .padding(.trailing, 12)
+                }
             ScrollViewReader { proxy in
                 ScrollView {
                     VStack(alignment: .leading, spacing: 28) {
