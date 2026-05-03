@@ -102,7 +102,7 @@ final class ReviewRunner {
         store: ReviewStore,
         registry: @escaping @Sendable (String) -> (any AIToolAdapter)? = ToolRegistry.adapter(for:),
         notifier: any ReviewCompletionNotifying = UserNotificationReviewCompletionNotifier(),
-        liveOutputFlushInterval: Duration = .milliseconds(150),
+        liveOutputFlushInterval: Duration = .milliseconds(300),
         liveOutputLimit: Int = 80_000
     ) {
         self.store = store

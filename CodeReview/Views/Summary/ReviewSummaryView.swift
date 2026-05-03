@@ -77,6 +77,7 @@ struct ReviewSummaryView: View {
 private struct RunningProgressView: View {
     let meta: ReviewMetadata
     @Environment(ReviewRunner.self) private var runner
+    @State private var isAtBottom = true
 
     var body: some View {
         VStack(spacing: 0) {
@@ -110,29 +111,36 @@ private struct RunningProgressView: View {
         .padding(.vertical, 12)
     }
 
+    @ViewBuilder
     private var outputLog: some View {
-        ScrollViewReader { proxy in
-            ScrollView {
-                let output = runner.liveOutput[meta.id] ?? ""
-                if output.isEmpty {
-                    Text("Waiting for output…")
-                        .font(.caption)
-                        .foregroundStyle(.tertiary)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .padding(12)
-                } else {
-                    Text(output)
-                        .font(.system(.caption, design: .monospaced))
-                        .foregroundStyle(.primary)
-                        .textSelection(.enabled)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .padding(12)
-                        .id("output-bottom")
-                }
+        let output = runner.liveOutput[meta.id] ?? ""
+        ZStack(alignment: .bottomTrailing) {
+            if output.isEmpty {
+                Text("Waiting for output…")
+                    .font(.caption)
+                    .foregroundStyle(.tertiary)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+                    .padding(12)
+                    .background(Color(nsColor: .textBackgroundColor))
+            } else {
+                LiveOutputTextView(output: output, isAtBottom: $isAtBottom)
             }
-            .background(Color(nsColor: .textBackgroundColor))
-            .onChange(of: runner.liveOutput[meta.id]) {
-                proxy.scrollTo("output-bottom", anchor: .bottom)
+
+            if !output.isEmpty, !isAtBottom {
+                Button {
+                    isAtBottom = true
+                } label: {
+                    HStack(spacing: 4) {
+                        Image(systemName: "arrow.down")
+                        Text("Jump to bottom")
+                    }
+                    .font(.caption.bold())
+                    .padding(.horizontal, 10)
+                    .padding(.vertical, 6)
+                }
+                .buttonStyle(.borderedProminent)
+                .controlSize(.small)
+                .padding(12)
             }
         }
     }
@@ -323,11 +331,11 @@ private struct SummaryContent: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
                 }
                 .task(id: appState.pendingIssueFocus) {
-                    guard let focus = appState.pendingIssueFocus else { return }
+                    guard appState.pendingIssueFocus != nil else { return }
                     appState.pendingIssueFocus = nil
                     await Task.yield()
                     withAnimation(.easeInOut(duration: 0.25)) {
-                        proxy.scrollTo(focus.scrollAnchor, anchor: .top)
+                        proxy.scrollTo("summary-document-top", anchor: .top)
                     }
                 }
             }
