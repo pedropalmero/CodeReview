@@ -5,6 +5,7 @@ struct NewReviewSheet: View {
     let onCancel: () -> Void
     let onCreated: (String) -> Void
     @Environment(ReviewStore.self) private var store
+    @Environment(ReviewRunner.self) private var runner
     @Environment(SettingsManager.self) private var settings
 
     @State private var branches: [GitBranch] = []
@@ -235,6 +236,9 @@ struct NewReviewSheet: View {
                 )
             }
             try store.createPendingReviews(for: repo, metadatas: metas, diff: diffText)
+            for meta in metas {
+                Task { await runner.run(meta: meta, repo: repo) }
+            }
             isCreating = false
             if let firstID = metas.first?.id {
                 onCreated(firstID)
